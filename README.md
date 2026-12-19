@@ -135,3 +135,5 @@ To add a new agent tool, define an `AgentTool` in a new file under `backend/app/
 | `frontend/src/components/Trace.tsx` | Renders run stages and usage. Extend the event types and view together when adding tools. |
 
 A database, LangGraph, MCP tools and WhatsApp are future work. Tool clients can sit behind the orchestration layer, and an authenticated messaging webhook can call the same runner without using React.
+#   p e r s o n a l - a i - a g e n t  
+ 
