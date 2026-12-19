@@ -6,6 +6,7 @@ import { duration, running } from '../lib/chat'
 import type { Turn } from '../lib/types'
 import { CopyButton, IconButton } from './Ui'
 import { FileCard } from './Files'
+import { EmailCard } from './Emails'
 
 interface Props {
   turns: Turn[]
@@ -34,20 +35,23 @@ export function Messages({turns, retry, canRetry, trace}: Props) {
           {t.question}
         </div>
         <div className="answer">
-          <div className="author"><img src="/orbit.svg" alt="" />Orbit<span>{t.search?.direct ? 'Files' : t.model}</span></div>
+          <div className="author"><img src="/orbit.svg" alt="" />Orbit<span>{t.search?.direct ? 'Files' : t.emailSearch?.direct ? 'Gmail' : t.model}</span></div>
           <div className="markdown">
             {t.answer && <Markdown remarkPlugins={[remarkGfm]} components={{
               a: props => <a {...props} target="_blank" rel="noreferrer noopener" />,
               img: props => <span>{props.alt || 'Image'}</span>,
               pre: ({children}) => <pre>{children}</pre>,
             }}>{t.answer}</Markdown>}
-            {running(t.status) && !t.answer && <span className="waiting" role="status">{t.search ? 'Searching files' : 'Generating'}<span>…</span></span>}
+            {running(t.status) && !t.answer && <span className="waiting" role="status">{t.search ? 'Searching files' : t.emailSearch ? 'Searching Gmail' : 'Generating'}<span>…</span></span>}
             {t.status === 'error' && <div className="notice" role="alert">{t.error}</div>}
             {t.status === 'stopped' && <p className="muted">Generation stopped.</p>}
             {t.usage?.finish_reason === 'length' && <p className="muted">Output limit reached.</p>}
           </div>
           {!!t.search?.files?.length && <div className="answer-files">
             {t.search.files.map(f => <FileCard key={f.name} file={f} />)}
+          </div>}
+          {!!t.emailSearch?.emails?.length && <div className="answer-files">
+            {t.emailSearch.emails.map(e => <EmailCard key={e.id} email={e} />)}
           </div>}
           <div className="answer-tools">
             {t.answer && <CopyButton text={t.answer} />}

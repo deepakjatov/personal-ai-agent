@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, LoaderCircle, Search, MessageSquare, Activity } from 'lucide-react'
 import type { Workspace } from '../hooks/useWorkspace'
-import { defaults, type Dialog, type Settings } from '../lib/types'
+import { defaults, type Dialog, type EmailStatus, type Settings } from '../lib/types'
 import { duration } from '../lib/chat'
-import { listModels } from '../lib/api'
+import { connectEmail, disconnectEmail, emailStatus, listModels } from '../lib/api'
 import { prompts } from '../lib/prompts'
 import { Modal, Toggle } from './Ui'
 
@@ -71,7 +71,25 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
   const [success, setSuccess] = useState(false)
+  const [gmail, setGmail] = useState<EmailStatus | null>(null)
+  const [gmailBusy, setGmailBusy] = useState(false)
+  const [gmailError, setGmailError] = useState('')
   const patch = (values: Partial<Settings>) => setDraft(prev => ({...prev, ...values}))
+  useEffect(() => {
+    let active = true
+    emailStatus().then(data => { if (active) setGmail(data) }).catch(() => { if (active) setGmail(null) })
+    return () => { active = false }
+  }, [])
+  async function toggleGmail() {
+    setGmailBusy(true)
+    setGmailError('')
+    try {
+      const next = gmail?.connected ? await disconnectEmail() : await connectEmail()
+      setGmail(next)
+    } catch (e) {
+      setGmailError((e as Error).message)
+    } finally { setGmailBusy(false) }
+  }
   async function test() {
     setChecking(true)
     setMessage('')
@@ -114,6 +132,18 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <Toggle label="Open trace when sending" value={draft.showTrace} change={v => patch({showTrace:v})} />
       <Toggle label="Let the agent find files" value={draft.fileTools} change={v => patch({fileTools:v})} />
       <small>Search filenames in data/ and return download cards in chat.</small>
+      <Toggle label="Let the agent access Gmail" value={draft.emailTools} change={v => patch({emailTools:v})} />
+      <small>Read-only inbox search via Google OAuth. Try /email unread.</small>
+      <div className="row">
+        <span className="hint">
+          {gmail?.connected ? `Connected: ${gmail.email ?? 'Gmail'}` : gmail?.configured ? 'Gmail credentials found · Not connected' : 'Add OAuth client JSON to .local/'}
+        </span>
+        <button type="button" className="outlined compact" disabled={gmailBusy || (!gmail?.connected && !gmail?.configured)} onClick={toggleGmail}>
+          {gmailBusy && <LoaderCircle className="turning" />}
+          {gmail?.connected ? 'Disconnect' : 'Connect Gmail'}
+        </button>
+      </div>
+      {gmailError && <p role="alert" className="danger">{gmailError}</p>}
       <p>Chats, attached text and settings stay in this browser profile. Use Ctrl + Enter to send when Enter is off.</p>
       <div className="form-actions">
         <button type="button" className="quiet" onClick={close}>Cancel</button>

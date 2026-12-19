@@ -1,4 +1,19 @@
-import type { Model, Settings, StreamEvent } from './types'
+import type { EmailDetail, EmailStatus, Model, Settings, StreamEvent } from './types'
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch('/api/' + path, init)
+  } catch {
+    throw new Error('FastAPI is unreachable. Check that the backend is running.')
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    const detail = data?.detail
+    throw new Error(Array.isArray(detail) ? detail[0].msg : detail || 'FastAPI is unavailable. Check the backend and retry.')
+  }
+  return response.json()
+}
 
 async function post(path: string, payload: unknown, signal?: AbortSignal) {
   let response: Response
@@ -47,7 +62,11 @@ export async function chat(
   onEvent: (event: StreamEvent) => void,
 ) {
   const { model, endpoint, options, system } = settings
-  const response = await post('chat', { model, endpoint, messages, options, system, file_tools: settings.fileTools }, signal)
+  const response = await post('chat', {
+    model, endpoint, messages, options, system,
+    file_tools: settings.fileTools,
+    email_tools: settings.emailTools,
+  }, signal)
   if (!response.body) throw new Error('No response stream available.')
   for await (const event of decodeEvents(response.body)) {
     onEvent(event)
@@ -55,3 +74,8 @@ export async function chat(
   }
   throw new Error('The response stream ended early. Please retry.')
 }
+
+export const emailStatus = () => requestJson<EmailStatus>('email/status')
+export const connectEmail = () => requestJson<EmailStatus>('email/connect', { method: 'POST' })
+export const disconnectEmail = () => requestJson<EmailStatus>('email/disconnect', { method: 'POST' })
+export const readEmail = (id: string) => requestJson<EmailDetail>('email/messages/' + encodeURIComponent(id))

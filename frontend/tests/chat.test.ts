@@ -72,3 +72,16 @@ test('file search events persist verified cards and escape filenames in download
   assert.equal(downloadUrl(file), '/api/files/download?name=March+%232+%26+tax.pdf&version=v1')
   assert.equal(formatBytes(file.size), '1 MiB')
 })
+
+test('email search events record summary cards separately from files', () => {
+  const email = {
+    id: 'm1', thread_id: 't1', sender: 'Alice <a@example.com>', subject: 'Invoice',
+    date: 'Sat, 20 Dec 2026 01:00:00 +0530', snippet: 'Attached', unread: true,
+  }
+  const started = advance(turn, {
+    type: 'tool_start', name: 'find_emails', direct: true, query: 'is:unread', elapsed_ms: 4,
+  })
+  const result = advance(started, { type: 'tool_result', emails: [email], total: 1, elapsed_ms: 12 })
+  assert.deepEqual(result.emailSearch, { query: 'is:unread', direct: true, start: 4, end: 12, total: 1, emails: [email] })
+  assert.equal(result.search, undefined)
+})

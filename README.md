@@ -60,6 +60,23 @@ The read-only `find_files` tool returns filenames, sizes and versioned download 
 
 The file library survives clearing browser data. Uploads are excluded from Git. Move a file out of `data/` to remove it. If you replace a file on disk, request it again to get its new download link.
 
+## Gmail (read-only)
+
+Orbit supports read-only Gmail access via a Google Cloud Desktop app OAuth 2.0 client JSON placed in `.local/` (for example `.local/client_secret_*.json` or `.local/gmail_credentials.json`). Both credentials and the saved token (`.local/gmail_token.json`) stay in `.local/` and are ignored by Git.
+
+1. Start Orbit (`python dev.py`), open **Settings**, and click **Connect Gmail** to complete the browser consent screen (or run `backend/.venv/Scripts/python.exe -m app.gmail` from `backend/`).
+2. Scope is strictly `gmail.readonly` — Orbit can search and display emails, never send, modify, or delete them.
+3. Click any email card in chat to read the full message preview.
+
+| Chat request | Result |
+| --- | --- |
+| `/email` | Latest 8 emails |
+| `/email unread` | Unread emails (`is:unread`) |
+| `/email from:github` | Standard Gmail search query |
+| `Check my unread emails` | Unread emails |
+
+**Settings → Let the agent access Gmail** toggles agent email lookup. Click **Disconnect** in Settings to remove `.local/gmail_token.json`.
+
 ## Data and network
 
 This version is for one user on one computer. Keep the development servers on loopback. There is no account system. The browser calls same-origin `/api` routes and Vite proxies them to FastAPI. FastAPI accepts Ollama HTTP addresses on localhost or 127.0.0.1, with a configurable port. No model downloads happen automatically.
@@ -101,13 +118,16 @@ orbit/
 │   │   ├── main.py              # FastAPI app wiring, lifespan, middleware, static mount
 │   │   ├── schemas.py           # Shared Pydantic request/response models
 │   │   ├── storage.py           # LocalBucket flat file storage
+│   │   ├── gmail.py             # Read-only Gmail OAuth 2.0 API adapter
 │   │   ├── api/                 # HTTP routers (one module per domain)
 │   │   │   ├── chat.py          # /api/health, /api/models, /api/chat
+│   │   │   ├── email.py         # /api/email/* status, connect, search, read
 │   │   │   └── files.py         # /api/files, /api/files/download
 │   │   ├── agent/               # Orchestration layer (future LangGraph loop)
 │   │   │   └── runner.py        # Turn runner using the tool registry
 │   │   ├── tools/               # Modular agent tools (register new tools in __init__.py)
 │   │   │   ├── base.py          # AgentTool, ToolContext, ToolRegistry
+│   │   │   ├── email.py         # find_emails tool and direct /email commands
 │   │   │   └── files.py         # find_files tool and direct command matching
 │   │   └── providers/           # Model adapters (OllamaProvider, future API providers)
 │   └── tests/                   # Backend unit tests

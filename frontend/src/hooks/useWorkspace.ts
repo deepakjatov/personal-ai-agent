@@ -79,7 +79,10 @@ export function useWorkspace() {
     setBusy(id)
     try {
       const messages = [...history, { role: 'user', content: promptText(turn) }]
-      await chat({ ...settings, model, fileTools: settings.fileTools && !file }, messages, abort.signal, event => update(advance(turn, event)))
+      await chat(
+        { ...settings, model, fileTools: settings.fileTools && !file, emailTools: settings.emailTools && !file },
+        messages, abort.signal, event => update(advance(turn, event)),
+      )
     } catch (e) {
       const stopped = abort.signal.aborted
       update({

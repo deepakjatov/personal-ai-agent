@@ -16,6 +16,7 @@ export interface Options {
 
 export interface Settings {
   fileTools: boolean
+  emailTools: boolean
   endpoint: string
   model: string
   system: string
@@ -29,6 +30,7 @@ export interface Settings {
 
 export const defaults: Settings = {
   fileTools: true,
+  emailTools: true,
   endpoint: 'http://127.0.0.1:11434',
   model: 'qwen2.5:3b',
   system: 'You are a helpful assistant. Give clear, accurate and practical answers.',
@@ -64,11 +66,43 @@ export interface FileSearch {
   files?: StoredFile[]
 }
 
+export interface EmailSummary {
+  id: string
+  thread_id: string
+  sender: string
+  subject: string
+  date: string
+  snippet: string
+  unread: boolean
+}
+
+export interface EmailDetail extends EmailSummary {
+  to: string
+  body: string
+  truncated: boolean
+}
+
+export interface EmailStatus {
+  configured: boolean
+  connected: boolean
+  email: string | null
+  credentials_file: string | null
+}
+
+export interface EmailSearch {
+  query: string
+  direct: boolean
+  start: number
+  end?: number
+  total?: number
+  emails?: EmailSummary[]
+}
+
 export type StreamEvent = { elapsed_ms: number } & (
   | { type: 'accepted'; run_id: string }
   | { type: 'generating' }
-  | { type: 'tool_start'; name: 'find_files'; query: string; direct: boolean }
-  | { type: 'tool_result'; files: StoredFile[]; total: number }
+  | { type: 'tool_start'; name: 'find_files' | 'find_emails'; query: string; direct: boolean }
+  | { type: 'tool_result'; files?: StoredFile[]; emails?: EmailSummary[]; total: number }
   | { type: 'delta'; content: string }
   | ({ type: 'done' } & Usage)
   | { type: 'error'; message: string }
@@ -79,6 +113,7 @@ export type Status = 'pending' | 'accepted' | 'generating' | 'streaming' | 'done
 
 export interface Turn {
   search?: FileSearch
+  emailSearch?: EmailSearch
   id: string
   question: string
   file?: Attachment

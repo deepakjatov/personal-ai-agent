@@ -18,7 +18,12 @@ export function context(chat: Conversation | undefined, n: number) {
   if (!n || !chat) return []
   return chat.turns.filter(t => t.status === 'done' && !t.superseded).slice(-n).flatMap(t => [
     { role: 'user', content: promptText(t) },
-    { role: 'assistant', content: t.answer + (t.search?.files?.length ? '\nFiles returned: ' + t.search.files.map(f => f.name).join(', ') : '') },
+    {
+      role: 'assistant',
+      content: t.answer
+        + (t.search?.files?.length ? '\nFiles returned: ' + t.search.files.map(f => f.name).join(', ') : '')
+        + (t.emailSearch?.emails?.length ? '\nEmails returned: ' + t.emailSearch.emails.map(e => `${e.subject} (from ${e.sender})`).join('; ') : ''),
+    },
   ])
 }
 
@@ -27,13 +32,26 @@ export function advance(turn: Turn, event: StreamEvent): Turn {
   switch (event.type) {
     case 'accepted': return { ...current, status: 'accepted', runId: event.run_id }
     case 'generating': return { ...current, status: 'generating' }
-    case 'tool_start': return {
-      ...current, status: 'generating', answer: '',
-      search: { query: event.query, direct: event.direct, start: event.elapsed_ms },
-    }
-    case 'tool_result': return current.search ? {
-      ...current, search: { ...current.search, end: event.elapsed_ms, total: event.total, files: event.files },
-    } : current
+    case 'tool_start':
+      if (event.name === 'find_emails') {
+        return {
+          ...current, status: 'generating', answer: '',
+          emailSearch: { query: event.query, direct: event.direct, start: event.elapsed_ms },
+        }
+      }
+      return {
+        ...current, status: 'generating', answer: '',
+        search: { query: event.query, direct: event.direct, start: event.elapsed_ms },
+      }
+    case 'tool_result':
+      if (event.emails !== undefined && current.emailSearch) {
+        return {
+          ...current, emailSearch: { ...current.emailSearch, end: event.elapsed_ms, total: event.total, emails: event.emails },
+        }
+      }
+      return current.search ? {
+        ...current, search: { ...current.search, end: event.elapsed_ms, total: event.total, files: event.files },
+      } : current
     case 'delta': return {
       ...current, status: 'streaming', answer: current.answer + event.content,
       firstToken: current.firstToken ?? event.elapsed_ms,

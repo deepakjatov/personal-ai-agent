@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.agent import run_chat
+from app.api.email import Gmail
 from app.api.files import Bucket
 from app.providers import ChatProvider, ProviderError
 from app.schemas import ChatRequest, Connection, ModelInfo
@@ -35,9 +36,9 @@ async def models(connection: Connection, provider: Provider) -> list[ModelInfo]:
 
 
 @router.post("/chat", response_class=StreamingResponse)
-async def chat(payload: ChatRequest, provider: Provider, bucket: Bucket):
+async def chat(payload: ChatRequest, provider: Provider, bucket: Bucket, gmail: Gmail):
     async def stream():
-        async for event in run_chat(payload, provider, bucket):
+        async for event in run_chat(payload, provider, bucket, gmail):
             yield json.dumps(event, ensure_ascii=False) + "\n"
 
     return StreamingResponse(

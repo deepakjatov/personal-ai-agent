@@ -14,12 +14,13 @@ def _request(file_tools: bool = True) -> ChatRequest:
 
 
 class ToolRegistryTests(unittest.TestCase):
-    def test_default_registry_contains_find_files(self):
-        self.assertEqual(TOOLS.names(), ["find_files"])
+    def test_default_registry_contains_builtin_tools(self):
+        self.assertEqual(TOOLS.names(), ["find_files", "find_emails"])
         self.assertIsNotNone(TOOLS.get("find_files", _request(file_tools=True)))
-        self.assertEqual(len(TOOLS.schemas(_request(file_tools=True))), 1)
+        self.assertIsNotNone(TOOLS.get("find_emails", _request(file_tools=True)))
+        self.assertEqual(len(TOOLS.schemas(_request(file_tools=True))), 2)
         self.assertIsNone(TOOLS.get("find_files", _request(file_tools=False)))
-        self.assertEqual(TOOLS.schemas(_request(file_tools=False)), [])
+        self.assertEqual(len(TOOLS.schemas(_request(file_tools=False))), 1)
 
     def test_duplicate_registration_rejected(self):
         tool = TOOLS.get("find_files", _request())

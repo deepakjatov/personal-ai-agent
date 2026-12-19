@@ -3,6 +3,7 @@
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from app.gmail import GmailService
 from app.schemas import ChatRequest
 from app.storage import LocalBucket
 
@@ -12,6 +13,7 @@ class ToolContext:
     """Runtime dependencies supplied to tool handlers."""
 
     bucket: LocalBucket
+    gmail: GmailService | None = None
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,7 @@ class AgentTool:
     start_event: Callable[[dict, bool], dict]
     run: Callable[[ToolContext, dict], Awaitable[tuple[dict, str]]]
     match_direct: Callable[[str], dict | None] | None = None
+    available: Callable[[ToolContext], bool] | None = None
 
 
 class ToolRegistry:
@@ -49,8 +52,12 @@ class ToolRegistry:
             return tool
         return None
 
-    def schemas(self, request: ChatRequest) -> list[dict]:
-        return [tool.schema for tool in self._tools.values() if tool.enabled(request)]
+    def schemas(self, request: ChatRequest, context: ToolContext | None = None) -> list[dict]:
+        return [
+            tool.schema
+            for tool in self._tools.values()
+            if tool.enabled(request) and (context is None or tool.available is None or tool.available(context))
+        ]
 
     def match_direct(self, prompt: str, request: ChatRequest) -> tuple[AgentTool, dict] | None:
         for tool in self._tools.values():
