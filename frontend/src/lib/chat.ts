@@ -1,0 +1,58 @@
+import type { Conversation, Settings, StreamEvent, Turn } from './types'
+
+export function running(status: Turn['status']) {
+  return ['pending', 'accepted', 'generating', 'streaming'].includes(status)
+}
+
+export function promptText(turn: Pick<Turn, 'question' | 'file'>) {
+  return turn.file ? turn.question + '\n\n--- File: ' + turn.file.name + ' ---\n' + turn.file.text : turn.question
+}
+
+export function previousRuns(chat: Conversation | undefined, retry: boolean) {
+  const turns = chat?.turns ?? []
+  if (!retry || !turns.length) return turns
+  return [...turns.slice(0, -1), { ...turns[turns.length - 1], superseded: true }]
+}
+
+export function context(chat: Conversation | undefined, n: number) {
+  if (!n || !chat) return []
+  return chat.turns.filter(t => t.status === 'done' && !t.superseded).slice(-n).flatMap(t => [
+    { role: 'user', content: promptText(t) },
+    { role: 'assistant', content: t.answer + (t.search?.files?.length ? '\nFiles returned: ' + t.search.files.map(f => f.name).join(', ') : '') },
+  ])
+}
+
+export function advance(turn: Turn, event: StreamEvent): Turn {
+  const current = { ...turn, elapsed: event.elapsed_ms }
+  switch (event.type) {
+    case 'accepted': return { ...current, status: 'accepted', runId: event.run_id }
+    case 'generating': return { ...current, status: 'generating' }
+    case 'tool_start': return {
+      ...current, status: 'generating', answer: '',
+      search: { query: event.query, direct: event.direct, start: event.elapsed_ms },
+    }
+    case 'tool_result': return current.search ? {
+      ...current, search: { ...current.search, end: event.elapsed_ms, total: event.total, files: event.files },
+    } : current
+    case 'delta': return {
+      ...current, status: 'streaming', answer: current.answer + event.content,
+      firstToken: current.firstToken ?? event.elapsed_ms,
+    }
+    case 'done': return { ...current, status: 'done', usage: event, firstToken: event.first_token_ms }
+    case 'error': return { ...current, status: 'error', error: event.message }
+  }
+}
+
+export function restore(chats: Conversation[]): Conversation[] {
+  return chats.map(chat => ({
+    ...chat, turns: chat.turns.map(t => running(t.status) ? { ...t, status: 'stopped' } : t),
+  }))
+}
+
+export function chooseModel(available: {name: string; size: number}[], preferred: Settings['model']) {
+  return available.find(m => m.name === preferred)?.name
+    ?? [...available].sort((a, b) => a.size - b.size)[0]?.name
+    ?? ''
+}
+
+export const duration = (ms: number) => ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(2) + ' s'

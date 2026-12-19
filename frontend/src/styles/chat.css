@@ -1,0 +1,112 @@
+.measure { width: min(748px, calc(100% - 80px)); margin-inline: auto; }
+.home { flex: 1; display: flex; overflow: auto; min-height: 0; }
+.welcome { margin-block: auto; text-align: center; padding: 18px 0 clamp(66px, 12vh, 144px); }
+.orb {
+  width: min(100%, 640px); max-height: 24vh; object-fit: contain;
+  aspect-ratio: 640 / 204; display: block; margin: 0 auto 11px;
+}
+.welcome h1 {
+  font-size: clamp(30px, 4.7cqw, 42px); font-weight: 550; line-height: 1.18; letter-spacing: -.049em;
+  margin-bottom: 32px;
+}
+.composer {
+  display: flex; flex-direction: column; background: var(--surface);
+  border-radius: 22px; border: 1px solid var(--line-strong); padding: 18px 16px 14px;
+  box-shadow: 0 8px 26px #00000012, inset 0 1px #ffffff04;
+  transition: border-color .2s, box-shadow .2s;
+}
+.composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 0 0 3px #ff85590d; }
+.composer textarea {
+  background: transparent; border: none; width: 100%; border-radius: 0; padding: 1px 5px; resize: none;
+  min-height: 50px; max-height: min(220px, 27vh); outline: none; font-size: 16px; line-height: 1.55;
+}
+.composer textarea::placeholder { color: var(--sub); }
+.composer-tools { display: flex; align-items: center; margin-top: 12px; gap: 10px; color: var(--sub); }
+.composer-tools > button:not(.send) { padding-inline: 7px; gap: 7px; min-height: 32px; }
+.composer-tools svg.lucide { height: 16px; width: 16px; }
+.composer-tools .attach svg.lucide { height: 19px; width: 19px; }
+.separator { width: 1px; background: var(--line-strong); height: 17px; }
+.send {
+  background: var(--button); color: #26150e; width: 39px; height: 39px; border-radius: 50%;
+  margin-left: auto; padding: 0;
+}
+.send svg.lucide { width: 22px; height: 22px; stroke-width: 2.15; }
+.send svg.lucide-square { height: 15px; width: 15px; }
+.send:disabled { opacity: .94; }
+.suggestions { display: flex; align-items: center; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+.suggestions button {
+  min-height: 38px; padding: 0 15px; color: var(--text); border-radius: 20px; background: color-mix(in srgb, var(--rail) 70%, transparent);
+  border: 1px solid var(--line); font-weight: 450; gap: 8px;
+}
+.suggestions button:hover:not(:disabled) { border-color: var(--line-strong); }
+.suggestions svg.lucide { width: 16px; height: 16px; stroke-width: 1.9; }
+footer {
+  flex: none; min-height: 48px; display: flex; align-items: center; justify-content: center;
+  gap: 6px; color: var(--mute); font-size: 12px; padding-bottom: 5px;
+}
+footer svg.lucide { width: 13px; height: 13px; }
+.notice {
+  background: #ff815011; color: var(--text); border: 1px solid #ff815029; display: flex; align-items: center;
+  text-align: left; justify-content: space-between; gap: 15px; border-radius: 12px; padding: 8px 13px;
+  margin-bottom: 13px; font-size: 13px; overflow-wrap: anywhere;
+}
+.notice button { color: var(--accent); }
+.messages { flex: 1; overflow: auto; padding-block: 25px 36px; }
+article { display: flex; flex-direction: column; gap: 26px; }
+article + article { margin-top: 32px; }
+.question {
+  background: var(--elevated); font-size: 15px; line-height: 1.65; white-space: pre-wrap; border-radius: 19px 19px 4px 19px;
+  padding: 11px 18px; max-width: 85%; align-self: flex-end; word-break: break-word;
+}
+.attachment { display: flex; align-items: center; width: fit-content; max-width: 100%; gap: 8px; color: var(--text); font-size: 13px; margin-bottom: 8px; }
+.composer .attachment { background: var(--hover); border-radius: 9px; border: 1px solid var(--line-strong); padding: 2px 4px 2px 11px; }
+.author { display: flex; align-items: center; font-weight: 600; gap: 9px; margin-bottom: 12px; font-size: 15px; }
+.author img { width: 26px; height: 26px; }
+.author span { font-size: 12px; font-weight: 450; color: var(--mute); }
+.markdown { font-size: 15px; line-height: 1.75; overflow-wrap: anywhere; overflow-x: auto; }
+.markdown p { white-space: pre-wrap; }
+.markdown p + p, .markdown li + li { margin-top: .65em; }
+.markdown ul, .markdown ol { padding-left: 24px; }
+.markdown h1, .markdown h2, .markdown h3 { font-weight: 600; text-transform: none; color: inherit; letter-spacing: -.02em; margin: 16px 0 6px; }
+.markdown h1 { font-size: 22px; }
+.markdown h2 { font-size: 19px; }
+.markdown h3 { font-size: 16px; }
+.markdown a { color: var(--sky); }
+.markdown pre { background: var(--rail); border: 1px solid var(--line); border-radius: 14px; padding: 16px; overflow: auto; }
+.markdown code { font: 13.5px/1.6 Consolas, monospace; }
+.markdown :not(pre) > code { background: var(--hover); padding: 2px 5px; border-radius: 5px; }
+.markdown table { border-collapse: collapse; font-size: 14px; }
+.markdown td, .markdown th { padding: 7px 11px; text-align: left; border: 1px solid var(--line-strong); }
+.markdown th { background: var(--surface); }
+.markdown blockquote { margin-left: 0; padding-left: 15px; border-left: 3px solid var(--accent); color: var(--text); }
+.answer-tools { display: flex; margin: 10px 0 0 -6px; align-items: center; }
+.answer-tools svg.lucide { width: 15px; height: 15px; }
+.answer-tools button { font-size: 12px; color: var(--sub); font-weight: 450; }
+.waiting { animation: pulse 1.45s ease-in-out infinite; color: var(--sub); font-size: 14px; }
+.chat-bottom { flex: none; }
+.chat-bottom .composer { padding: 13px 12px 10px; }
+.chat-bottom .composer textarea { min-height: 33px; }
+.chat-bottom .composer-tools { margin-top: 6px; }
+
+@media (max-height: 740px) {
+  .welcome { padding-bottom: 7vh; }
+  .orb { max-height: 23vh; }
+  .welcome h1 { margin-bottom: 24px; }
+}
+@container (max-width: 690px) {
+  .measure { width: calc(100% - 40px); }
+  .suggestions { gap: 8px; }
+  .suggestions button { min-height: 36px; padding-inline: 11px; font-size: 12px; }
+}
+@container (max-width: 540px) {
+  .measure { width: calc(100% - 30px); }
+  .welcome { padding-block: 24px 8vh; }
+  .welcome h1 { font-size: clamp(24px, 7.4cqw, 32px); margin-bottom: 24px; }
+  .orb { height: 148px; width: 100%; object-fit: cover; }
+  .suggestions { max-width: 300px; margin: 18px auto 0; }
+  .suggestions button { width: 128px; font-size: 13px; }
+  .composer { padding: 13px 12px 11px; border-radius: 19px; }
+  .composer-tools { gap: 7px; }
+  .composer textarea { min-height: 48px; }
+  footer { font-size: 11px; min-height: 39px; }
+}

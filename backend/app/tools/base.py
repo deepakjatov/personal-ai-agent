@@ -1,0 +1,61 @@
+"""Shared interfaces and registry for modular Orbit agent tools."""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from app.schemas import ChatRequest
+from app.storage import LocalBucket
+
+
+@dataclass(frozen=True)
+class ToolContext:
+    """Runtime dependencies supplied to tool handlers."""
+
+    bucket: LocalBucket
+
+
+@dataclass(frozen=True)
+class AgentTool:
+    """Contract implemented by every tool available to the agent runner."""
+
+    name: str
+    schema: dict
+    enabled: Callable[[ChatRequest], bool]
+    parse_arguments: Callable[[dict], dict]
+    start_event: Callable[[dict, bool], dict]
+    run: Callable[[ToolContext, dict], Awaitable[tuple[dict, str]]]
+    match_direct: Callable[[str], dict | None] | None = None
+
+
+class ToolRegistry:
+    """Registry that exposes enabled tool schemas, direct matchers, and handlers."""
+
+    def __init__(self, tools: list[AgentTool] | None = None):
+        self._tools: dict[str, AgentTool] = {}
+        for tool in tools or []:
+            self.register(tool)
+
+    def register(self, tool: AgentTool) -> None:
+        if tool.name in self._tools:
+            raise ValueError(f"Duplicate tool registration: {tool.name}")
+        self._tools[tool.name] = tool
+
+    def names(self) -> list[str]:
+        return list(self._tools)
+
+    def get(self, name: str, request: ChatRequest) -> AgentTool | None:
+        tool = self._tools.get(name)
+        if tool and tool.enabled(request):
+            return tool
+        return None
+
+    def schemas(self, request: ChatRequest) -> list[dict]:
+        return [tool.schema for tool in self._tools.values() if tool.enabled(request)]
+
+    def match_direct(self, prompt: str, request: ChatRequest) -> tuple[AgentTool, dict] | None:
+        for tool in self._tools.values():
+            if tool.match_direct and tool.enabled(request):
+                arguments = tool.match_direct(prompt)
+                if arguments is not None:
+                    return tool, arguments
+        return None

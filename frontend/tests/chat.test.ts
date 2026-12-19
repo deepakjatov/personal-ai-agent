@@ -1,0 +1,74 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { advance, chooseModel, context, previousRuns, promptText, restore } from '../src/lib/chat'
+import { decodeEvents } from '../src/lib/api'
+import { defaults, type Turn } from '../src/lib/types'
+import { downloadUrl, formatBytes } from '../src/lib/files'
+
+const turn: Turn = {
+  id: 't', question: 'hi', answer: 'hello', started: 1, elapsed: 10, status: 'done', model: 'sample',
+  options: defaults.options, historyCount: 0,
+}
+
+test('model selection honors user preference then chooses smallest locally available model', () => {
+  const options = [{ name:'large', size: 9 }, { name:'small', size: 3 }]
+  assert.equal(chooseModel(options, 'large'), 'large')
+  assert.equal(chooseModel(options, 'missing'), 'small')
+  assert.equal(chooseModel([], 'missing'), '')
+})
+
+test('stream decoder preserves Unicode across split packets and handles final unterminated line', async () => {
+  const data = new TextEncoder().encode('{"type":"delta","content":"❤️世界"}\n\n{"type":"done"}')
+  const body = new ReadableStream({
+    start(controller) {
+      for (const byte of data) controller.enqueue(Uint8Array.of(byte))
+      controller.close()
+    },
+  })
+  const result = []
+  for await (const event of decodeEvents(body)) result.push(event)
+  assert.deepEqual(result, [{type:'delta', content:'❤️世界'}, {type:'done'}])
+})
+
+test('context skips interrupted answers and honors the turn count', () => {
+  const chat = { id: 'a', title: 'a', turns: [
+    {...turn, question:'old'}, turn, {...turn, status: 'error' as const},
+  ]}
+  assert.deepEqual(context(chat, 0), [])
+  assert.deepEqual(context(chat, 1), [{role:'user', content:'hi'}, {role:'assistant', content:'hello'}])
+  assert.equal(context(chat, 10).length, 4)
+})
+
+test('the first token timestamp survives later deltas and a reload marks incomplete turns stopped', () => {
+  const started = advance({...turn, answer:''}, {type:'delta', elapsed_ms:64, content:'Hi'})
+  const next = advance(started, {type:'delta', elapsed_ms:100, content:'!'})
+  assert.equal(next.firstToken, 64)
+  assert.equal(next.answer, 'Hi!')
+  const saved = restore([{id:'1', title:'test', turns:[turn, next]}])
+  assert.deepEqual(saved[0].turns.map(t => t.status), ['done', 'stopped'])
+})
+
+test('attachments are included with the original question', () => {
+  const result = promptText({...turn, file: {name:'note.txt', text:'Text to summarize'}})
+  assert.match(result, /^hi.*note\.txt.*Text to summarize$/s)
+})
+
+test('regeneration retains previous traces without duplicating context', () => {
+  const chat = { id: 'one', title: 'Example', turns: [turn] }
+  const turns = previousRuns(chat, true)
+  assert.equal(turns[0].superseded, true)
+  assert.equal(turn.superseded, undefined)
+  turns.push({...turn, id:'new', answer:'replacement'})
+  assert.deepEqual(context({...chat, turns}, 5).map(m => m.content), ['hi', 'replacement'])
+})
+
+test('file search events persist verified cards and escape filenames in download URLs', () => {
+  const file = {name:'March #2 & tax.pdf', version:'v1', modified:0, size:1048576}
+  const started = advance(turn, {
+    type:'tool_start', name:'find_files', direct:false, query:'tax', elapsed_ms:8,
+  })
+  const result = advance(started, {type:'tool_result', files:[file], total:1, elapsed_ms:15})
+  assert.deepEqual(result.search, {query:'tax', direct:false, start:8, end:15, total:1, files:[file]})
+  assert.equal(downloadUrl(file), '/api/files/download?name=March+%232+%26+tax.pdf&version=v1')
+  assert.equal(formatBytes(file.size), '1 MiB')
+})

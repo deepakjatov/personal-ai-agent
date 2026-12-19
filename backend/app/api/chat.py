@@ -1,0 +1,47 @@
+"""HTTP routes for health, model discovery, and streaming chat."""
+
+import json
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
+
+from app.agent import run_chat
+from app.api.files import Bucket
+from app.providers import ChatProvider, ProviderError
+from app.schemas import ChatRequest, Connection, ModelInfo
+
+router = APIRouter(prefix="/api", tags=["chat"])
+
+
+def get_provider(request: Request) -> ChatProvider:
+    return request.app.state.provider
+
+
+Provider = Annotated[ChatProvider, Depends(get_provider)]
+
+
+@router.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
+@router.post("/models")
+async def models(connection: Connection, provider: Provider) -> list[ModelInfo]:
+    try:
+        return await provider.models(connection.endpoint)
+    except ProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/chat", response_class=StreamingResponse)
+async def chat(payload: ChatRequest, provider: Provider, bucket: Bucket):
+    async def stream():
+        async for event in run_chat(payload, provider, bucket):
+            yield json.dumps(event, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )

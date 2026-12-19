@@ -1,0 +1,41 @@
+dialog.files-modal { width: min(540px, 94vw); }
+.drop-area {
+  width: 100%; min-height: 145px; padding: 18px; flex-direction: column; gap: 5px; color: var(--text);
+  background: var(--rail); border: 1px dashed var(--line-strong); border-radius: 14px; font-size: 14px;
+}
+.drop-area > * { pointer-events: none; }
+.drop-area b { color: var(--accent); font-weight: 550; }
+.drop-area:hover:not(:disabled), .drop-area.over { border-color: var(--accent); background: #ff80570a; }
+.upload-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 6px; border-radius: 13px; background: #ff855919; color: var(--accent); }
+.upload-icon svg.lucide { width: 23px; height: 23px; }
+.file-status { overflow-wrap: anywhere; max-height: 76px; overflow-y: auto; }
+.file-status:not(:empty) { margin-top: 9px; }
+.file-status svg.lucide { width: 14px; height: 14px; }
+.file-heading { margin: 17px 0 10px; }
+.file-heading span { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; font-weight: 550; }
+.file-heading small { margin-left: auto; }
+.file-list { max-height: 33dvh; overflow-y: auto; }
+.file-list p { text-align: center; padding: 6px 0 12px; }
+.file-card {
+  display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--rail); padding: 11px 12px; min-width: 0;
+}
+.file-list .file-card { padding: 10px 4px; background: transparent; border: none; border-radius: 0; }
+.file-list .file-card + .file-card { border-top: 1px solid var(--line); }
+.file-icon { display: grid; place-items: center; width: 37px; height: 39px; border-radius: 10px; flex: none; background: color-mix(in srgb,currentColor 10%,transparent); }
+.file-info { flex: 1; min-width: 0; }
+.file-info strong { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 14px; font-weight: 500; }
+.file-info small { margin-top: 2px; }
+.file-download {
+  color: var(--accent); background: #ff855912; display: grid; place-items: center; border-radius: 9px;
+  height: 33px; width: 33px; flex-shrink: 0;
+}
+.file-download:hover { background: #ff855924; }
+.file-help { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 14px; color: var(--sub); font-size: 12px; line-height: 1.8; }
+.file-help code { color: var(--accent); font-size: 12px; }
+.answer-files { max-width: 470px; display: grid; gap: 8px; margin-top: 13px; }
+.answer-files .file-card { background: var(--surface); }
+@media (max-width: 480px) {
+  .files-modal .dialog-inner { padding: 18px; }
+  .file-card { gap: 7px; }
+}

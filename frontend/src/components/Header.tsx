@@ -1,0 +1,63 @@
+import { Check, ChevronDown, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { Connection } from '../hooks/useModels'
+import type { Panel } from '../lib/types'
+import { IconButton, Llama } from './Ui'
+
+interface Props {
+  model: string
+  connection: Connection
+  choose: (model: string) => void
+  panel: Panel
+  toggle: (panel: Panel) => void
+  openSidebar: () => void
+  collapsed: boolean
+  settings: () => void
+}
+
+export function Header({model, connection, choose, panel, toggle, openSidebar, collapsed, settings}: Props) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const {models, error, loading, refresh} = connection
+  useEffect(() => {
+    const hide = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', hide)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', hide)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [])
+  return <header className="topbar">
+    <IconButton className="mobile-only" icon={Menu} label="Open menu" onClick={openSidebar} />
+    {collapsed && <IconButton icon={PanelLeft} className="desktop-only" label="Show sidebar" onClick={openSidebar} />}
+    <div ref={root} className="model-wrap">
+      <button className="model-btn" aria-label="Select model" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Llama />
+        <span>{model || (loading ? 'Connecting…' : 'Select model')}</span>
+        <ChevronDown size={15} />
+      </button>
+      {open && <div className="model-menu popup">
+        <div className="row"><b>Ollama models</b><IconButton className={loading ? 'spin' : ''} icon={RefreshCw} label="Refresh models" onClick={refresh} /></div>
+        {models.map(m => <button key={m.name} onClick={() => {choose(m.name); setOpen(false)}}>
+          <Box /><span>{m.name}<small>{m.parameters} · {(m.size / 1e9).toFixed(1)} GB</small></span>
+          {m.name === model && <Check className="accent" />}
+        </button>)}
+        {!models.length && <p>{loading ? 'Checking Ollama…' : error || 'No chat models found. Run ollama pull qwen2.5:3b to install one.'}</p>}
+        <button className="menu-footer" onClick={() => {setOpen(false); settings()}}>Connection settings</button>
+      </div>}
+    </div>
+    {!error && model && <span className="local-badge">Local</span>}
+    <div className="toolbar">
+      <button title="Run trace" aria-label="Run trace" aria-pressed={panel === 'trace'} onClick={() => toggle('trace')}>
+        <Activity /><span>Trace</span>
+      </button>
+      <button title="Configure model" aria-label="Configure model" className="outlined" aria-pressed={panel === 'config'} onClick={() => toggle('config')}>
+        <SlidersHorizontal /><span>Configure</span>
+      </button>
+    </div>
+  </header>
+}
