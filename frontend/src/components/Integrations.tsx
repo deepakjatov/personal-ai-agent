@@ -6,7 +6,6 @@ import { DriveMark, GmailMark, GoogleMark } from './GoogleIcons'
 import { DriveFiles } from './DriveFiles'
 import { McpServers } from './McpServers'
 import { Modal } from './Ui'
-import '../styles/integrations.css'
 
 const providers = {
   email: {title:'Gmail', detail:'Read, draft and send emails', Icon:GmailMark},

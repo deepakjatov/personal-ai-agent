@@ -8,6 +8,8 @@ __pycache__/
 client_secret_*.json
 gmail_token.json
 node_modules/
+.next/
+next-env.d.ts
 dist/
 *.tsbuildinfo
 *.log

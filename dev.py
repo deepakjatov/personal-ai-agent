@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 PYTHON = BACKEND / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-VITE = FRONTEND / "node_modules/vite/bin/vite.js"
+NEXT = FRONTEND / "node_modules/next/dist/bin/next"
 WEB_URL = "http://127.0.0.1:5173/"
 API_URL = "http://127.0.0.1:8000/"
 OLLAMA_URL = "http://127.0.0.1:11434/"
@@ -26,7 +26,7 @@ STOP_REQUEST = CONTROL / "stop"
 CHECKS = {
     "Ollama": (OLLAMA_URL + "api/version", b'"version"'),
     "FastAPI": (API_URL + "openapi.json", b"Orbit API"),
-    "Vite": (WEB_URL, b"<title>Orbit"),
+    "Next.js": (WEB_URL, b"<title>Orbit"),
 }
 local_http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -34,7 +34,8 @@ local_http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def up(url: str, marker: bytes) -> bool:
     try:
         with local_http.open(url, timeout=1) as response:
-            return marker in response.read(65536)
+            content = response.read(65536)
+            return marker in content and (url != WEB_URL or b"/_next/" in content)
     except (OSError, urllib.error.URLError):
         return False
 
@@ -84,7 +85,7 @@ def stop_child(process: subprocess.Popen) -> None:
 
 def start() -> None:
     node = shutil.which("node")
-    if not PYTHON.exists() or not VITE.exists() or not node:
+    if not PYTHON.exists() or not NEXT.exists() or not node:
         sys.exit("Missing project dependencies. Follow the setup instructions in README.md.")
 
     children: list[subprocess.Popen] = []
@@ -127,7 +128,7 @@ def start() -> None:
 
         launch("FastAPI", [PYTHON, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
                           "--port", "8000", "--no-access-log"], BACKEND)
-        launch("Vite", [node, VITE], FRONTEND)
+        launch("Next.js", [node, NEXT, "dev", "--hostname", "127.0.0.1", "--port", "5173"], FRONTEND)
         if STOP_REQUEST.exists():
             return
         print(f"Open {WEB_URL}", flush=True)

@@ -27,7 +27,11 @@ export function useWorkspace(account: Account, initial: Snapshot) {
   useEffect(() => {
     const flush = () => { void writer.flush() }
     window.addEventListener('pagehide', flush)
-    return () => { window.removeEventListener('pagehide', flush); controller.current?.abort() }
+    return () => {
+      mounted.current = false
+      window.removeEventListener('pagehide', flush)
+      controller.current?.abort()
+    }
   }, [writer])
 
   function patch(values: Partial<Settings>) {

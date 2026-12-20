@@ -1,6 +1,6 @@
 # Orbit
 
-Orbit is a multi-user chat app with a React and Vite frontend, FastAPI, PostgreSQL and local Ollama models. Sign in with Google to create a private workspace. Each account starts on the free plan. There is no billing integration.
+Orbit is a multi-user chat app built with the Next.js App Router, FastAPI, PostgreSQL and local Ollama models. Sign in with Google to create a private workspace. Each account starts on the free plan. There is no billing integration.
 
 ## Configure Google sign-in
 
@@ -25,7 +25,7 @@ On this machine, open PowerShell in the project folder and run the following com
 python dev.py
 ```
 
-Open [Orbit](http://127.0.0.1:5173/). [FastAPI docs](http://127.0.0.1:8000/docs) describe the API. The launcher reuses running services. If needed it starts the private PostgreSQL database, Ollama on the loopback interface, then FastAPI and Vite. Vite reloads frontend edits automatically. Restart the launcher after Python changes.
+Open [Orbit](http://127.0.0.1:5173/). [FastAPI docs](http://127.0.0.1:8000/docs) describe the API. The launcher reuses running services. If needed it starts the private PostgreSQL database, Ollama on the loopback interface, then FastAPI and Next.js. Next.js reloads frontend edits automatically and forwards `/api/*` requests to FastAPI on port 8000. Restart the launcher after Python changes.
 
 Use a second PowerShell window in the project folder to check, stop or restart Orbit.
 
@@ -115,13 +115,14 @@ Open **Integrations → MCP Servers → Manage** to connect any Streamable HTTP 
 - **Upgrading from the single-user version** leaves original browser storage, flat files in `data/` and `.local/gmail_token.json` untouched. The web app never assigns those to the first person who signs in. Upload the files you want through **Files** in the appropriate workspace. Reconnect Gmail under **Settings**.
 - Local startup uses installed PostgreSQL binaries to initialize a separate loopback-only cluster under `.local/postgres` on port 55432, with random SCRAM credentials and a dedicated Orbit database role. It leaves an existing PostgreSQL service alone. Preserve `.local/database.env` and `.local/postgres-admin` securely. FastAPI applies numbered `backend/app/schema_*.sql` migrations at startup under a PostgreSQL advisory lock.
 - For a managed database, set `DATABASE_URL` to a dedicated PostgreSQL database and `ORBIT_TOKEN_KEY` to a persistent Fernet key. The role needs permission to create tables and indexes in its schema. Generate the key once in your backend environment with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Store it securely outside source control. Losing it requires reconnecting Gmail. Back up PostgreSQL, the key and uploaded files.
-- For a public installation, build the frontend and serve it from FastAPI or the same HTTPS origin behind a reverse proxy. Set `ORBIT_ORIGIN=https://your-domain.example`, both Google credentials, the database URL and token key. Register `https://your-domain.example/api/auth/google/callback` in Google. Use a public OAuth audience when ready and complete any [required Google verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) for Gmail. Keep Vite, PostgreSQL, Ollama and private files off the public network. Disable query-string logging on OAuth routes, configure request size and concurrency limits and trust forwarded headers only from your proxy. HTTPS mode sets Secure host-only cookies. For multiple app instances use shared persistent file storage and identical configuration.
+- For a public installation, build the frontend and serve it from FastAPI or the same HTTPS origin behind a reverse proxy. Set `ORBIT_ORIGIN=https://your-domain.example`, both Google credentials, the database URL and token key. Register `https://your-domain.example/api/auth/google/callback` in Google. Use a public OAuth audience when ready and complete any [required Google verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) for Gmail. Keep the Next.js development server, PostgreSQL, Ollama and private files off the public network. Disable query-string logging on OAuth routes, configure request size and concurrency limits and trust forwarded headers only from your proxy. HTTPS mode sets Secure host-only cookies. For multiple app instances use shared persistent file storage and identical configuration.
 - The browser uses same-origin `/api` endpoints. The session cookie is HttpOnly. Send the current `session` value from `GET /api/auth/session` in `X-Orbit-Session` on writes including chat and model requests. The frontend does this automatically. `ORBIT_OLLAMA_PORTS` controls which loopback model servers users can select. The default is 11434. Orbit never downloads models automatically.
 
 ## Development and tests
 
 ```powershell
 Set-Location frontend
+npm.cmd run check
 npm.cmd test
 npm.cmd run build
 Set-Location ../backend
@@ -149,7 +150,7 @@ Set-Location frontend
 npm.cmd run dev
 ```
 
-For a single web server, run the frontend build, then start FastAPI with Ollama running. On startup FastAPI detects `frontend/dist` and serves the built UI at [port 8000](http://127.0.0.1:8000/). Set `ORBIT_ORIGIN=http://127.0.0.1:8000` and register the corresponding Google callback for that port first.
+For a single web server, run `npm.cmd run build` in `frontend`. Next.js exports the site to `frontend/dist`. Start FastAPI with PostgreSQL and Ollama running. FastAPI serves the exported UI and the API at [port 8000](http://127.0.0.1:8000/) without a separate Node.js server. Set `ORBIT_ORIGIN=http://127.0.0.1:8000` and register the corresponding Google callback for that port first.
 
 ### Project structure
 
@@ -181,7 +182,9 @@ orbit/
 │   │   └── providers/           # Model adapters (OllamaProvider, future API providers)
 │   └── tests/                   # Backend unit tests
 └── frontend/
+    ├── next.config.ts           # Development API proxy and production static export
     └── src/
+        ├── app/                 # Next.js root layout, metadata and home page
         ├── components/          # UI views (Chat, Files, Trace, Controls, Dialogs)
         ├── hooks/               # Model discovery and workspace state
         ├── lib/                 # API client, stream decoder, types, prompts
@@ -203,4 +206,4 @@ To add a new agent tool, define an `AgentTool` in a new file under `backend/app/
 | `frontend/src/hooks/` | Model discovery and account-scoped chat and settings state. `lib/session.ts` handles server persistence. |
 | `frontend/src/components/Trace.tsx` | Renders run stages and usage. Extend the event types and view together when adding tools. |
 
-LangGraph, MCP tools and WhatsApp are future work. An authenticated messaging webhook could call the same runner without using React.
+LangGraph, MCP tools and WhatsApp are future work. An authenticated messaging webhook could call the same runner without using the web frontend.

@@ -1,3 +1,5 @@
+'use client'
+
 import { useEffect, useState } from 'react'
 import { LoaderCircle, ShieldCheck } from 'lucide-react'
 import App from '../App'
@@ -18,23 +20,34 @@ const failures: Record<string, string> = {
 export function Authentication() {
   const [state, setState] = useState<Awaited<ReturnType<typeof bootstrap>>>()
   const [error, setError] = useState('')
-  const [result] = useState(() => {
-    const params = new URLSearchParams(location.search)
-    const notice = failures[params.get('auth_error') || ''] || ''
-    const integration = params.has('gmail') || params.has('drive') || params.has('integration')
-    return {notice, integration}
-  })
+  const [notice, setNotice] = useState<string>()
+
   useEffect(() => {
-    if (result.notice || result.integration) history.replaceState({}, '', '/')
-    bootstrap().then(setState).catch(() => setError('Could not reach Orbit. Check the server and try again.'))
+    const params = new URLSearchParams(location.search)
+    const reason = params.get('auth_error') || ''
+    const message = Object.hasOwn(failures, reason) ? failures[reason] : ''
+    const integration = params.has('gmail') || params.has('drive') || params.has('integration')
+    if (message || integration) {
+      setNotice(message)
+      history.replaceState(null, '', '/')
+    }
+
+    const controller = new AbortController()
+    bootstrap(controller.signal).then(setState).catch(() => {
+      if (!controller.signal.aborted) setError('Could not reach Orbit. Check the server and try again.')
+    })
     const restore = (e: PageTransitionEvent) => { if (e.persisted) location.reload() }
     window.addEventListener('pageshow', restore)
     const stop = watchSession()
-    return () => { stop(); window.removeEventListener('pageshow', restore) }
+    return () => {
+      controller.abort()
+      stop()
+      window.removeEventListener('pageshow', restore)
+    }
   }, [])
 
   if (state?.account && state.workspace) return <App account={state.account} initial={state.workspace}
-    integrationNotice={result.integration || result.notice ? result.notice : undefined} />
+    integrationNotice={notice} />
 
   return <main className="app dark signin">
     <div className="brand"><img src="/orbit.svg" alt=""/>Orbit</div>
@@ -46,7 +59,7 @@ export function Authentication() {
         : !state ? <LoaderCircle aria-label="Checking session" className="turning" />
         : state.configured ? <a className="google-button" href="/api/auth/google/login"><GoogleMark />Continue with Google</a>
         : <p className="danger">Google sign-in needs a Web client. Ask the workspace administrator to configure it.</p>}
-      {(error || result.notice) && <p role="alert">{error || result.notice}</p>}
+      {(error || notice) && <p role="alert">{error || notice}</p>}
     </section>
     <footer><ShieldCheck />Gmail and Drive access are optional and requested separately</footer>
   </main>

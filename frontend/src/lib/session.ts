@@ -41,11 +41,11 @@ export async function json<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json()
 }
 
-export async function bootstrap() {
-  const auth = await json<Account | {authenticated:false; configured:boolean}>('auth/session')
+export async function bootstrap(signal?: AbortSignal) {
+  const auth = await json<Account | {authenticated:false; configured:boolean}>('auth/session', {signal})
   if (!auth.authenticated) return {configured:auth.configured}
   sessionId = auth.session
-  return {account:auth, workspace:await json<Snapshot>('workspace')}
+  return {account:auth, workspace:await json<Snapshot>('workspace', {signal})}
 }
 
 export function watchSession() {

@@ -45,8 +45,7 @@ def create_app(config: Config | None = None):
         return response
 
     application.include_router(router)
-    # Vite temporarily removes index.html while rebuilding an existing dist.
-    # Mount the directory so the completed build is picked up automatically.
+    # Mount the Next.js export even if index.html is being rebuilt.
     if dist.is_dir():
         application.mount("/", StaticFiles(directory=dist, html=True), name="web")
     return application
