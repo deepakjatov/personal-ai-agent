@@ -18,6 +18,7 @@ export interface Settings {
   fileTools: boolean
   emailTools: boolean
   driveTools: boolean
+  mcpTools: boolean
   endpoint: string
   model: string
   system: string
@@ -33,6 +34,7 @@ export const defaults: Settings = {
   fileTools: true,
   emailTools: true,
   driveTools: true,
+  mcpTools: true,
   endpoint: 'http://127.0.0.1:11434',
   model: 'qwen2.5:3b',
   system: 'You are a helpful assistant. Give clear, accurate and practical answers.',
@@ -128,11 +130,21 @@ export interface DriveSearch {
   files?: DriveFileCardItem[]
 }
 
+export interface McpToolRun {
+  server: string
+  tool: string
+  label: string
+  start: number
+  end?: number
+  preview?: string
+  ok?: boolean
+}
+
 export type StreamEvent = { elapsed_ms: number } & (
   | { type: 'accepted'; run_id: string }
   | { type: 'generating' }
-  | { type: 'tool_start'; name: 'find_files' | 'find_emails' | 'summarize_emails' | 'draft_email' | 'find_drive_files' | 'read_drive_file'; query: string; direct: boolean }
-  | { type: 'tool_result'; files?: StoredFile[]; drive_files?: DriveFileCardItem[]; emails?: EmailSummary[]; draft?: EmailDraft; total: number }
+  | { type: 'tool_start'; name: 'find_files' | 'find_emails' | 'summarize_emails' | 'draft_email' | 'find_drive_files' | 'read_drive_file' | 'mcp_tool'; query: string; direct: boolean }
+  | { type: 'tool_result'; files?: StoredFile[]; drive_files?: DriveFileCardItem[]; emails?: EmailSummary[]; draft?: EmailDraft; mcp_result?: { server: string; tool: string; preview: string; ok: boolean }; total: number }
   | { type: 'delta'; content: string }
   | ({ type: 'done' } & Usage)
   | { type: 'error'; message: string }
@@ -146,6 +158,7 @@ export interface Turn {
   driveSearch?: DriveSearch
   emailSearch?: EmailSearch
   emailDraft?: EmailDraft
+  mcpRun?: McpToolRun
   id: string
   question: string
   file?: Attachment

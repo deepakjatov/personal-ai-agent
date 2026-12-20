@@ -96,7 +96,16 @@ Click any email card in chat to read the full message and click **Summarize** fo
 | `/drive invoice` | Search Orbit-uploaded Drive files by filename |
 | `/drive read notes.md` | Read a plain-text Orbit-uploaded Drive file and summarize it in chat |
 
-**Settings → Let the agent access Gmail** toggles Gmail tools, and **Settings → Let the agent access Google Drive** toggles the read-only Drive tools (`find_drive_files`, `read_drive_file`). Sending (`POST /api/email/send`) is never exposed directly as an autonomous agent tool. Open **Integrations**, select a service, and click **Disconnect** to remove its stored grant for this workspace without affecting sign-in or other integrations. To withdraw authorization at Google, visit your Google Account permissions.
+**Settings → Let the agent access Gmail** toggles Gmail tools, **Settings → Let the agent access Google Drive** toggles the read-only Drive tools (`find_drive_files`, `read_drive_file`), and **Settings → Let the agent use MCP tools** toggles enabled tools from connected MCP servers. Sending (`POST /api/email/send`) is never exposed directly as an autonomous agent tool. Open **Integrations**, select a service, and click **Disconnect** to remove its stored grant for this workspace without affecting sign-in or other integrations. To withdraw authorization at Google, visit your Google Account permissions.
+
+## MCP Client (Streamable HTTP)
+
+Open **Integrations → MCP Servers → Manage** to connect any Streamable HTTP MCP server (`initialize` → `tools/list` → `tools/call`) — such as Google Drive/Docs/Sheets MCP, GitHub, Slack, or Notion, or a local dev server at `http://127.0.0.1`.
+
+- Each server belongs to your account and workspace in PostgreSQL (`mcp_servers`). Optional bearer tokens are Fernet-encrypted and never returned to the browser.
+- Remote servers must use HTTPS (private/link-local IP literals are blocked). HTTP is allowed only on loopback for local learning/testing.
+- Newly added servers start with **no tools enabled** — expand **Choose tools** and enable only the specific tools you want your model to see.
+- Google Workspace remote MCP servers (e.g., `https://drivemcp.googleapis.com/mcp/v1`) require a separate OAuth client flagged as an **AI-powered agent** in Google Cloud Console.
 
 ## Accounts, privacy and deployment
 

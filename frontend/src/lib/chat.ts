@@ -46,6 +46,13 @@ export function advance(turn: Turn, event: StreamEvent): Turn {
           },
         }
       }
+      if (event.name === 'mcp_tool') {
+        const [server = 'MCP', tool = ''] = event.query.split(' · ')
+        return {
+          ...current, status: 'generating', answer: '',
+          mcpRun: { server, tool, label: event.query, start: event.elapsed_ms },
+        }
+      }
       if (event.name === 'find_drive_files' || event.name === 'read_drive_file') {
         return {
           ...current, status: 'generating', answer: '',
@@ -70,6 +77,19 @@ export function advance(turn: Turn, event: StreamEvent): Turn {
     case 'tool_result':
       if (event.draft) {
         return { ...current, emailDraft: event.draft }
+      }
+      if (event.mcp_result && current.mcpRun) {
+        return {
+          ...current,
+          mcpRun: {
+            ...current.mcpRun,
+            server: event.mcp_result.server,
+            tool: event.mcp_result.tool,
+            preview: event.mcp_result.preview,
+            ok: event.mcp_result.ok,
+            end: event.elapsed_ms,
+          },
+        }
       }
       if (event.drive_files !== undefined && current.driveSearch) {
         return {

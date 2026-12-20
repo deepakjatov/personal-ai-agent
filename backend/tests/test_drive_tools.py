@@ -10,6 +10,7 @@ from app.api import get_provider
 from app.auth import require_user
 from app.drive import AccountDrive, DriveError, get_drive
 from app.gmail import get_gmail
+from app.mcp_store import get_mcp_store
 from app.main import app
 from app.providers.ollama import OllamaProvider
 from app.storage import LocalBucket, get_bucket
@@ -109,6 +110,7 @@ class DriveToolTests(unittest.IsolatedAsyncioTestCase):
         app.dependency_overrides[get_bucket] = lambda: self.bucket
         app.dependency_overrides[get_drive] = lambda: self.drive
         app.dependency_overrides[get_gmail] = lambda: FakeGmailDisconnected()
+        app.dependency_overrides[get_mcp_store] = lambda: type("_NoMcp", (), {"agent_tools": staticmethod(lambda: [])})()
         app.dependency_overrides[require_user] = lambda: None
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost")
 

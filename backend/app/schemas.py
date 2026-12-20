@@ -51,6 +51,7 @@ class ChatRequest(Connection):
     file_tools: bool = True
     email_tools: bool = True
     drive_tools: bool = True
+    mcp_tools: bool = True
     model: str = Field(min_length=1, max_length=256, pattern=r"^[a-zA-Z0-9._:/-]+$")
     system: str = Field(default="", max_length=12000)
     messages: list[Message] = Field(min_length=1, max_length=101)

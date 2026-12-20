@@ -58,6 +58,9 @@ class ToolRegistry:
     def names(self) -> list[str]:
         return list(self._tools)
 
+    def tools(self) -> list[AgentTool]:
+        return list(self._tools.values())
+
     def get(self, name: str, request: ChatRequest) -> AgentTool | None:
         tool = self._tools.get(name)
         if tool and tool.enabled(request):

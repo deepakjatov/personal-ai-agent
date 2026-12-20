@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, LoaderCircle } from 'lucide-react'
+import { ChevronLeft, LoaderCircle, Plug } from 'lucide-react'
 import type { Workspace } from '../hooks/useWorkspace'
-import { connect, disconnect, status, type IntegrationStatus, type Service } from '../lib/integrations'
+import { connect, disconnect, listMcpServers, status, type IntegrationStatus, type Service } from '../lib/integrations'
 import { DriveMark, GmailMark, GoogleMark } from './GoogleIcons'
 import { DriveFiles } from './DriveFiles'
+import { McpServers } from './McpServers'
 import { Modal } from './Ui'
 import '../styles/integrations.css'
 
@@ -24,8 +25,9 @@ interface Props {
 
 export function Integrations({ws, close, notice}: Props) {
   const [states, setStates] = useState<Partial<Record<Service, IntegrationStatus | null>>>({})
+  const [mcpCount, setMcpCount] = useState<number>()
   const [busy, setBusy] = useState<Service>()
-  const [detail, setDetail] = useState<Service>()
+  const [detail, setDetail] = useState<Service | 'mcp'>()
   const [error, setError] = useState(notice || '')
   const [refresh, reload] = useState(0)
 
@@ -36,6 +38,9 @@ export function Integrations({ws, close, notice}: Props) {
         if (active) setStates(prev => ({...prev, [name]:state}))
       })
     }
+    listMcpServers().then(res => {
+      if (active) setMcpCount(res.servers.length)
+    }).catch(() => { if (active) setMcpCount(undefined) })
     return () => { active = false }
   }, [refresh])
 
@@ -90,6 +95,27 @@ export function Integrations({ws, close, notice}: Props) {
       </div>
       {row('email')}
       {row('drive')}
+      <div className="integration-row">
+        <span className="integration-logo"><Plug /></span>
+        <div className="integration-label">
+          <strong>MCP Servers</strong>
+          <small>{mcpCount ? `${mcpCount} server${mcpCount === 1 ? '' : 's'} connected · Drive, Docs, Sheets, Slack, GitHub, Notion` : 'Connect external Streamable HTTP MCP servers'}</small>
+        </div>
+        <div className="integration-actions">
+          {mcpCount ? <Connected /> : null}
+          <button className="outlined" disabled={!!busy} aria-label="Manage MCP Servers"
+            onClick={() => {setError(''); setDetail('mcp')}}>Manage</button>
+        </div>
+      </div>
+    </> : detail === 'mcp' ? <>
+      <button className="integration-back" onClick={() => {setDetail(undefined); setError(''); reload(v => v + 1)}}>
+        <ChevronLeft />All integrations
+      </button>
+      <div className="integration-row">
+        <span className="integration-logo"><Plug /></span>
+        <div className="integration-label"><strong>MCP Servers</strong><small>Streamable HTTP client (per-workspace)</small></div>
+      </div>
+      <McpServers />
     </> : <>
       <button className="integration-back" onClick={() => {setDetail(undefined); setError('')}}>
         <ChevronLeft />All integrations

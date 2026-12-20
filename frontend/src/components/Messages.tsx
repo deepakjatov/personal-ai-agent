@@ -46,7 +46,7 @@ export function Messages({turns, settings, updateDraft, retry, canRetry, trace}:
               img: props => <span>{props.alt || 'Image'}</span>,
               pre: ({children}) => <pre>{children}</pre>,
             }}>{t.answer}</Markdown>}
-            {running(t.status) && !t.answer && <span className="waiting" role="status">{t.search ? 'Searching files' : t.driveSearch ? (t.driveSearch.mode === 'read' ? 'Reading Drive file' : 'Searching Google Drive') : t.emailSearch ? (t.emailSearch.mode === 'summarize' ? 'Summarizing emails' : 'Searching Gmail') : t.emailDraft ? 'Preparing draft' : 'Generating'}<span>…</span></span>}
+            {running(t.status) && !t.answer && <span className="waiting" role="status">{t.mcpRun ? 'Running ' + t.mcpRun.label : t.search ? 'Searching files' : t.driveSearch ? (t.driveSearch.mode === 'read' ? 'Reading Drive file' : 'Searching Google Drive') : t.emailSearch ? (t.emailSearch.mode === 'summarize' ? 'Summarizing emails' : 'Searching Gmail') : t.emailDraft ? 'Preparing draft' : 'Generating'}<span>…</span></span>}
             {t.status === 'error' && <div className="notice" role="alert">{t.error}</div>}
             {t.status === 'stopped' && <p className="muted">Generation stopped.</p>}
             {t.usage?.finish_reason === 'length' && <p className="muted">Output limit reached.</p>}

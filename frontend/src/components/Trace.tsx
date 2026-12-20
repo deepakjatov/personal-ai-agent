@@ -1,4 +1,4 @@
-import { Activity, Check, Cpu, FolderSearch, HardDrive, Mail, MessageSquare, Server, Text, X } from 'lucide-react'
+import { Activity, Check, Cpu, FolderSearch, HardDrive, Mail, MessageSquare, Plug, Server, Text, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { duration, running } from '../lib/chat'
 import type { Turn } from '../lib/types'
@@ -28,6 +28,7 @@ export function Trace({turns, selected, select, close}: {
   const driveSearch = turn?.driveSearch
   const emailSearch = turn?.emailSearch
   const emailDraft = turn?.emailDraft
+  const mcpRun = turn?.mcpRun
   const directTool = search?.direct || (driveSearch?.direct && driveSearch.mode !== 'read') || (emailSearch?.direct && emailSearch.mode !== 'summarize')
   const nodes = [
     {icon: MessageSquare, label: 'User message', detail: turn ? turn.question : 'Waiting for a message'},
@@ -40,10 +41,11 @@ export function Trace({turns, selected, select, close}: {
     ...(emailSearch ? [{icon: Mail, label: emailSearch.mode === 'summarize' ? 'Summarize emails' : 'Find emails', detail: (emailSearch.query || 'Recent emails') +
       (emailSearch.total != null ? ' · ' + emailSearch.total + ' found' : '')}] : []),
     ...(emailDraft ? [{icon: Mail, label: 'Draft email', detail: emailDraft.to || 'Editable draft'}] : []),
+    ...(mcpRun ? [{icon: Plug, label: 'MCP tool', detail: mcpRun.label + (mcpRun.ok === false ? ' · error' : '')}] : []),
     {icon: Text, label: 'Response', detail: usage ? (usage.finish_reason === 'length' ? 'Output limit reached' : 'Stream complete') : 'Stream tokens'},
   ]
   const stage = !turn ? -1 : usage ? nodes.length : turn.answer ? nodes.length - 1 :
-    (search || driveSearch || emailSearch || emailDraft) ? nodes.length - 2 : turn.runId ? 2 : 1
+    (search || driveSearch || emailSearch || emailDraft || mcpRun) ? nodes.length - 2 : turn.runId ? 2 : 1
   return <aside className="inspector">
     <header><Activity /><h2>Run trace</h2><IconButton icon={X} label="Close trace" onClick={close} /></header>
     <div className="panel-body">
@@ -83,6 +85,16 @@ export function Trace({turns, selected, select, close}: {
               <dt>Query</dt><dd>{driveSearch.query || 'Recent Drive files'}</dd>
               <dt>Matches</dt><dd>{driveSearch.total ?? '—'}</dd>
               <dt>Search time</dt><dd>{driveSearch.end == null ? '—' : duration(driveSearch.end - driveSearch.start)}</dd>
+            </dl>
+          </details>}
+          {mcpRun && <details>
+            <summary>MCP tool details</summary>
+            <dl>
+              <dt>Server</dt><dd>{mcpRun.server}</dd>
+              <dt>Tool</dt><dd>{mcpRun.tool}</dd>
+              <dt>Status</dt><dd>{mcpRun.ok == null ? '—' : mcpRun.ok ? 'OK' : 'Error'}</dd>
+              <dt>Duration</dt><dd>{mcpRun.end == null ? '—' : duration(mcpRun.end - mcpRun.start)}</dd>
+              {mcpRun.preview && <><dt>Output preview</dt><dd>{mcpRun.preview}</dd></>}
             </dl>
           </details>}
           {emailSearch && <details>

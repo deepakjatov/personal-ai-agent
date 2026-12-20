@@ -8,6 +8,7 @@ from app.auth import require_user
 from app.storage import get_bucket
 from app.drive import get_drive
 from app.gmail import get_gmail
+from app.mcp_store import get_mcp_store
 from app.main import app
 from app.providers.ollama import OllamaProvider
 
@@ -15,6 +16,11 @@ from app.providers.ollama import OllamaProvider
 class _NoGmail:
     def is_connected(self) -> bool:
         return False
+
+
+class _NoMcp:
+    def agent_tools(self):
+        return []
 
 
 class ApiTests(unittest.IsolatedAsyncioTestCase):
@@ -41,6 +47,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         app.dependency_overrides[get_bucket] = lambda: None
         app.dependency_overrides[get_gmail] = lambda: _NoGmail()
         app.dependency_overrides[get_drive] = lambda: _NoGmail()
+        app.dependency_overrides[get_mcp_store] = lambda: _NoMcp()
         self.addCleanup(app.dependency_overrides.clear)
         self.client = await self.enterAsyncContext(httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://localhost"

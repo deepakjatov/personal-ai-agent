@@ -11,6 +11,7 @@ from app.auth import require_user
 from app.api.files import Bucket
 from app.drive import AccountDrive, get_drive
 from app.gmail import GmailService, get_gmail
+from app.mcp_store import McpStore, get_mcp_store
 from app.providers import ChatProvider, ProviderError
 from app.schemas import ChatRequest, Connection, ModelInfo
 
@@ -24,6 +25,7 @@ def get_provider(request: Request) -> ChatProvider:
 Provider = Annotated[ChatProvider, Depends(get_provider)]
 Gmail = Annotated[GmailService, Depends(get_gmail)]
 Drive = Annotated[AccountDrive, Depends(get_drive)]
+Mcp = Annotated[McpStore, Depends(get_mcp_store)]
 
 
 @router.get("/health")
@@ -40,9 +42,9 @@ async def models(connection: Connection, provider: Provider) -> list[ModelInfo]:
 
 
 @router.post("/chat", response_class=StreamingResponse, dependencies=[Depends(require_user)])
-async def chat(payload: ChatRequest, provider: Provider, bucket: Bucket, gmail: Gmail, drive: Drive):
+async def chat(payload: ChatRequest, provider: Provider, bucket: Bucket, gmail: Gmail, drive: Drive, mcp: Mcp):
     async def stream():
-        async for event in run_chat(payload, provider, bucket, gmail, drive):
+        async for event in run_chat(payload, provider, bucket, gmail, drive, mcp):
             yield json.dumps(event, ensure_ascii=False) + "\n"
 
     return StreamingResponse(

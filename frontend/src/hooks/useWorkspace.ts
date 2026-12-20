@@ -73,7 +73,7 @@ export function useWorkspace(account: Account, initial: Snapshot) {
     try {
       const messages = [...history, { role: 'user', content: promptText(turn) }]
       await chat(
-        { ...settings, model, fileTools: settings.fileTools && !file, emailTools: settings.emailTools && !file, driveTools: settings.driveTools && !file },
+        { ...settings, model, fileTools: settings.fileTools && !file, emailTools: settings.emailTools && !file, driveTools: settings.driveTools && !file, mcpTools: settings.mcpTools && !file },
         messages, abort.signal, event => update(advance(turn, event)),
       )
     } catch (e) {

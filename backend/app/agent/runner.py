@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.drive import AccountDrive
 from app.gmail import GmailService
+from app.mcp_store import McpStore
 from app.providers import ChatProvider, ProviderError, ToolCall, Usage
 from app.schemas import ChatRequest, Message
 from app.storage import LocalBucket, StorageError
@@ -21,6 +22,7 @@ async def run_chat(
     bucket: LocalBucket,
     gmail: GmailService | None = None,
     drive: AccountDrive | None = None,
+    mcp: McpStore | None = None,
     registry: ToolRegistry = TOOLS,
 ) -> AsyncIterator[dict]:
     """Generate provider-independent events for one conversation turn."""
@@ -32,15 +34,20 @@ async def run_chat(
     yield {"type": "accepted", "run_id": uuid4().hex, "elapsed_ms": elapsed()}
     first_token = None
     context = ToolContext(bucket=bucket, gmail=gmail, drive=drive)
+    active_registry = registry
+    if request.mcp_tools and mcp is not None:
+        mcp_tools = await run_in_threadpool(mcp.agent_tools)
+        if mcp_tools:
+            active_registry = ToolRegistry([*(registry.tools()), *mcp_tools])
     try:
         prompt = request.messages[-1].content
-        direct_match = registry.match_direct(prompt, request)
+        direct_match = active_registry.match_direct(prompt, request)
         selected: tuple[AgentTool, dict] | None = direct_match
         direct = direct_match is not None
         usage = Usage(None, None, None, "tool")
         if not direct:
             yield {"type": "generating", "elapsed_ms": elapsed()}
-            tool_schemas = await run_in_threadpool(registry.schemas, request, context)
+            tool_schemas = await run_in_threadpool(active_registry.schemas, request, context)
             call_request = request
             if any(schema.get("function", {}).get("name") == "draft_email" for schema in tool_schemas):
                 recent = " ".join(m.content for m in request.messages[-4:]).lower()
@@ -60,7 +67,7 @@ async def run_chat(
                     usage = output
                     break
                 if isinstance(output, ToolCall):
-                    tool = registry.get(output.name, request)
+                    tool = active_registry.get(output.name, request)
                     if tool is None:
                         raise ProviderError("That tool is not available.")
                     if selected is None:
@@ -94,6 +101,7 @@ async def run_chat(
                     file_tools=False,
                     email_tools=False,
                     drive_tools=False,
+                    mcp_tools=False,
                 )
                 async for output in provider.generate(synthesis_request, []):
                     if isinstance(output, Usage):

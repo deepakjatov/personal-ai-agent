@@ -31,6 +31,22 @@ dialog.integrations { width: min(690px, 94vw); }
 .drive-file a { display: grid; place-items: center; border-radius: 8px; }
 .drive-file a:hover { color: var(--fg); background: var(--hover); }
 .manage-integrations { margin: 16px 0 0; }
+.mcp-section { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.mcp-section > p { margin: 0; font-size: 13px; color: var(--sub); }
+.mcp-section code { font-size: 12px; }
+.mcp-form { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--rail); }
+.mcp-form label { display: grid; gap: 5px; font-size: 13px; }
+.mcp-form input { width: 100%; }
+.mcp-list { display: grid; gap: 10px; max-height: 36dvh; overflow: auto; }
+.mcp-card { border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+.mcp-card-head { display: flex; align-items: center; gap: 8px; }
+.mcp-card-head .integration-label strong { font-size: 14px; }
+.mcp-card-head .integration-label small { display: block; font-size: 12px; margin-top: 2px; }
+.mcp-tools summary { cursor: pointer; font-size: 13px; color: var(--sub); }
+.mcp-tool-list { display: grid; gap: 6px; margin-top: 8px; max-height: 180px; overflow: auto; }
+.mcp-tool-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
+.mcp-tool-item input { margin-top: 3px; }
+.mcp-tool-item small { display: block; color: var(--sub); font-size: 12px; }
 @media (max-width: 550px) {
   .integrations .dialog-inner { padding: 16px 18px 8px; }
   .integration-row { gap: 10px; padding: 17px 0; flex-wrap: wrap; }

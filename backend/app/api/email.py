@@ -94,6 +94,7 @@ async def summarize_message(
         file_tools=False,
         email_tools=False,
         drive_tools=False,
+        mcp_tools=False,
     )
     chunks: list[str] = []
     try:

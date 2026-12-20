@@ -117,6 +117,8 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <small>Search, summarize, and draft emails. Sending always requires UI confirmation.</small>
       <Toggle label="Let the agent access Google Drive" value={draft.driveTools} change={v => patch({driveTools:v})} />
       <small>Search and read text files uploaded through Orbit (read-only).</small>
+      <Toggle label="Let the agent use MCP tools" value={draft.mcpTools} change={v => patch({mcpTools:v})} />
+      <small>Call tools you explicitly enable on connected MCP servers in Integrations.</small>
       <button type="button" className="outlined manage-integrations" onClick={() => showIntegrations(true)}>
         <Plug />Manage integrations
       </button>

@@ -118,3 +118,19 @@ test('drive search and read events record Drive cards separately from local file
   })
   assert.equal(readStarted.driveSearch?.mode, 'read')
 })
+
+test('mcp tool events record server, tool, and preview in turn state', () => {
+  const started = advance(turn, {
+    type: 'tool_start', name: 'mcp_tool', direct: false, query: 'Drive MCP · search_files', elapsed_ms: 10,
+  })
+  const finished = advance(started, {
+    type: 'tool_result',
+    mcp_result: { server: 'Drive MCP', tool: 'search_files', preview: 'Found report.pdf', ok: true },
+    total: 1,
+    elapsed_ms: 25,
+  })
+  assert.deepEqual(finished.mcpRun, {
+    server: 'Drive MCP', tool: 'search_files', label: 'Drive MCP · search_files',
+    start: 10, end: 25, preview: 'Found report.pdf', ok: true,
+  })
+})
