@@ -7,9 +7,9 @@ from uuid import uuid4
 
 from app.gmail import GmailService
 from app.providers import ChatProvider, ProviderError, ToolCall, Usage
-from app.schemas import ChatRequest
+from app.schemas import ChatRequest, Message
 from app.storage import LocalBucket, StorageError
-from app.tools import TOOLS, AgentTool, ToolContext, ToolRegistry
+from app.tools import TOOLS, AgentTool, ToolContext, ToolOutput, ToolRegistry
 
 
 async def run_chat(
@@ -37,7 +37,21 @@ async def run_chat(
         if not direct:
             yield {"type": "generating", "elapsed_ms": elapsed()}
             tool_schemas = registry.schemas(request, context)
-            async for output in provider.generate(request, tool_schemas):
+            call_request = request
+            if any(schema.get("function", {}).get("name") == "draft_email" for schema in tool_schemas):
+                recent = " ".join(m.content for m in request.messages[-4:]).lower()
+                if any(word in recent for word in ("email", "gmail", "draft", "send", "reply", "mail")):
+                    hint = (
+                        "You have the draft_email tool, which opens an editable card in the UI where the user "
+                        "can Save Draft or click Confirm & Send via Gmail. Whenever the user asks to draft, compose, "
+                        "write, reply to, or send an email (including follow-ups like 'send it'), call draft_email "
+                        "with the full to, subject, and body instead of saying you cannot send emails. "
+                        "Never claim an email was already sent."
+                    )
+                    call_request = request.model_copy(
+                        update={"system": f"{request.system.strip()}\n\n{hint}".strip()}
+                    )
+            async for output in provider.generate(call_request, tool_schemas):
                 if isinstance(output, Usage):
                     usage = output
                     break
@@ -54,14 +68,41 @@ async def run_chat(
             else:
                 raise ProviderError("The model stopped unexpectedly.")
 
-        # Tool executions are terminal in this single-turn runner; only handlers create UI cards.
         if selected is not None:
             tool, arguments = selected
             yield {**tool.start_event(arguments, direct), "elapsed_ms": elapsed()}
-            result_fields, reply = await tool.run(context, arguments)
+            outcome = await tool.run(context, arguments)
+            if isinstance(outcome, ToolOutput):
+                result_fields, reply = outcome.fields, outcome.reply
+                synth_system, synth_prompt = outcome.synthesize_system, outcome.synthesize_prompt
+            else:
+                result_fields, reply = outcome
+                synth_system, synth_prompt = None, None
             yield {"type": "tool_result", **result_fields, "elapsed_ms": elapsed()}
-            first_token = elapsed()
-            yield {"type": "delta", "content": reply, "elapsed_ms": elapsed()}
+            if synth_prompt:
+                yield {"type": "generating", "elapsed_ms": elapsed()}
+                synthesis_request = ChatRequest(
+                    endpoint=request.endpoint,
+                    model=request.model,
+                    system=synth_system or request.system,
+                    messages=[Message(role="user", content=synth_prompt)],
+                    options=request.options,
+                    file_tools=False,
+                    email_tools=False,
+                )
+                async for output in provider.generate(synthesis_request, []):
+                    if isinstance(output, Usage):
+                        usage = output
+                        break
+                    if isinstance(output, str):
+                        if first_token is None:
+                            first_token = elapsed()
+                        yield {"type": "delta", "content": output, "elapsed_ms": elapsed()}
+                else:
+                    raise ProviderError("The model stopped unexpectedly.")
+            else:
+                first_token = elapsed()
+                yield {"type": "delta", "content": reply, "elapsed_ms": elapsed()}
 
         if first_token is None:
             raise ProviderError("No answer returned. Try increasing the output limit or changing models.")

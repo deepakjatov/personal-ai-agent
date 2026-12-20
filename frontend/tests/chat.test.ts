@@ -82,6 +82,20 @@ test('email search events record summary cards separately from files', () => {
     type: 'tool_start', name: 'find_emails', direct: true, query: 'is:unread', elapsed_ms: 4,
   })
   const result = advance(started, { type: 'tool_result', emails: [email], total: 1, elapsed_ms: 12 })
-  assert.deepEqual(result.emailSearch, { query: 'is:unread', direct: true, start: 4, end: 12, total: 1, emails: [email] })
+  assert.deepEqual(result.emailSearch, { query: 'is:unread', mode: 'search', direct: true, start: 4, end: 12, total: 1, emails: [email] })
   assert.equal(result.search, undefined)
+})
+
+test('summarize and draft tool events update turn state cleanly', () => {
+  const sumStarted = advance(turn, {
+    type: 'tool_start', name: 'summarize_emails', direct: true, query: '', elapsed_ms: 5,
+  })
+  assert.equal(sumStarted.emailSearch?.mode, 'summarize')
+
+  const draft = { to: 'bob@example.com', subject: 'Hello', body: 'Hi Bob', status: 'pending' as const }
+  const draftStarted = advance(turn, {
+    type: 'tool_start', name: 'draft_email', direct: false, query: 'bob@example.com', elapsed_ms: 6,
+  })
+  const draftDone = advance(draftStarted, { type: 'tool_result', draft, total: 1, elapsed_ms: 9 })
+  assert.deepEqual(draftDone.emailDraft, draft)
 })

@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { LoaderCircle, Mail, MailOpen } from 'lucide-react'
-import { readEmail } from '../lib/api'
-import type { EmailDetail, EmailSummary } from '../lib/types'
+import { LoaderCircle, Mail, MailOpen, Sparkles } from 'lucide-react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { readEmail, summarizeEmail } from '../lib/api'
+import type { EmailDetail, EmailSummary, Settings } from '../lib/types'
 import { Modal } from './Ui'
 
 function shortDate(value: string) {
@@ -10,11 +12,14 @@ function shortDate(value: string) {
   return new Date(parsed).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-export function EmailCard({ email }: { email: EmailSummary }) {
+export function EmailCard({ email, settings }: { email: EmailSummary; settings: Pick<Settings, 'endpoint' | 'model' | 'options'> }) {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState<EmailDetail | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [summary, setSummary] = useState('')
+  const [summarizing, setSummarizing] = useState(false)
+  const [summaryError, setSummaryError] = useState('')
 
   async function view() {
     setOpen(true)
@@ -27,6 +32,20 @@ export function EmailCard({ email }: { email: EmailSummary }) {
       setError((e as Error).message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function summarize() {
+    if (summarizing) return
+    setSummarizing(true)
+    setSummaryError('')
+    try {
+      const result = await summarizeEmail(email.id, settings)
+      setSummary(result.summary)
+    } catch (e) {
+      setSummaryError((e as Error).message)
+    } finally {
+      setSummarizing(false)
     }
   }
 
@@ -47,6 +66,11 @@ export function EmailCard({ email }: { email: EmailSummary }) {
         {detail?.to && <><dt>To</dt><dd>{detail.to}</dd></>}
         <dt>Date</dt><dd>{detail?.date ?? email.date}</dd>
       </dl>
+      {summary && <div className="email-summary">
+        <div className="email-summary-head"><Sparkles size={14} /> AI Summary</div>
+        <div className="markdown"><Markdown remarkPlugins={[remarkGfm]}>{summary}</Markdown></div>
+      </div>}
+      {summaryError && <p className="danger" role="alert">{summaryError}</p>}
       {loading && <p className="waiting" role="status"><LoaderCircle className="turning" /> Loading email…</p>}
       {error && <p className="danger" role="alert">{error}</p>}
       {detail && <>
@@ -54,6 +78,10 @@ export function EmailCard({ email }: { email: EmailSummary }) {
         {detail.truncated && <small className="muted">Message truncated to 8,000 characters.</small>}
       </>}
       <div className="form-actions">
+        <button type="button" className="outlined" disabled={summarizing || !settings.model} onClick={summarize}>
+          {summarizing ? <LoaderCircle className="turning" size={14} /> : <Sparkles size={14} />}
+          {summary ? 'Re-summarize' : 'Summarize'}
+        </button>
         <button type="button" className="primary" onClick={() => setOpen(false)}>Close</button>
       </div>
     </Modal>}

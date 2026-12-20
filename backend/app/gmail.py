@@ -1,16 +1,20 @@
-"""Read-only Gmail API adapter using Desktop OAuth 2.0 credentials stored in .local/."""
+"""Gmail API adapter using Desktop/Web OAuth 2.0 credentials stored in .local/."""
 
 import base64
 import html
 import json
 import re
 import threading
+from email.message import EmailMessage
+from email.utils import getaddresses
 from pathlib import Path
 from urllib.parse import urlparse
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
-SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
+READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+COMPOSE_SCOPE = "https://www.googleapis.com/auth/gmail.compose"
+SCOPES = [READ_SCOPE, COMPOSE_SCOPE]
 ROOT = Path(__file__).resolve().parents[2]
 LOCAL_DIR = ROOT / ".local"
 TOKEN_FILE = LOCAL_DIR / "gmail_token.json"
@@ -19,6 +23,7 @@ DEFAULT_WEB_REDIRECT_PORT = 8765
 MAX_BODY_CHARS = 8000
 MAX_RESULTS_LIMIT = 20
 MESSAGE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,128}$")
+EMAIL_RE = re.compile(r"^[^\s<>\"'@,;:\r\n]+@[^\s<>\"'@,;:\r\n]+\.[^\s<>\"'@,;:\r\n]+$")
 
 
 def _oauth_redirect_config(creds_file: Path) -> tuple[str, int, bool]:
@@ -37,6 +42,22 @@ def _oauth_redirect_config(creds_file: Path) -> tuple[str, int, bool]:
     return DEFAULT_WEB_REDIRECT_HOST, DEFAULT_WEB_REDIRECT_PORT, True
 
 
+def _clean_recipients(value: str) -> str:
+    if "\r" in value or "\n" in value:
+        raise ValueError("Invalid recipient email address.")
+    parsed = getaddresses([value])
+    cleaned: list[str] = []
+    for name, address in parsed:
+        addr = address.strip()
+        if not addr or not EMAIL_RE.fullmatch(addr):
+            raise ValueError(f"Invalid recipient email address: {address or value.strip()}")
+        display = re.sub(r'[\r\n"<>]', "", name).strip()
+        cleaned.append(f"{display} <{addr}>" if display else addr)
+    if not cleaned:
+        raise ValueError("Enter at least one recipient email address.")
+    return ", ".join(cleaned)
+
+
 class EmailError(Exception):
     """Displayable Gmail integration failure."""
 
@@ -49,6 +70,7 @@ class EmailError(Exception):
 class EmailStatus(BaseModel):
     configured: bool
     connected: bool
+    can_send: bool = False
     email: str | None = None
     credentials_file: str | None = None
 
@@ -67,6 +89,44 @@ class EmailDetail(EmailSummary):
     to: str
     body: str
     truncated: bool
+
+
+class DraftPayload(BaseModel):
+    to: str = Field(min_length=3, max_length=500)
+    subject: str = Field(min_length=1, max_length=250)
+    body: str = Field(min_length=1, max_length=20000)
+
+    @field_validator("to")
+    @classmethod
+    def validate_to(cls, value: str) -> str:
+        return _clean_recipients(value)
+
+    @field_validator("subject")
+    @classmethod
+    def validate_subject(cls, value: str) -> str:
+        cleaned = re.sub(r"[\r\n]+", " ", value).strip()
+        if not cleaned:
+            raise ValueError("Subject cannot be empty.")
+        return cleaned
+
+    @field_validator("body")
+    @classmethod
+    def validate_body(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Email body cannot be empty.")
+        return cleaned
+
+
+class SendEmailPayload(DraftPayload):
+    draft_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,128}$")
+
+
+class EmailActionResult(BaseModel):
+    id: str
+    status: str
+    to: str
+    subject: str
 
 
 def _headers(payload: dict) -> dict[str, str]:
@@ -134,8 +194,23 @@ def _to_summary(message: dict) -> EmailSummary:
     )
 
 
+def _encode_mime(to: str, subject: str, body: str) -> str:
+    message = EmailMessage()
+    message["To"] = to
+    message["Subject"] = re.sub(r"[\r\n]+", " ", subject).strip()
+    message.set_content(body)
+    return base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
+
+
+def _has_compose_scope(creds) -> bool:
+    granted = set(getattr(creds, "scopes", None) or [])
+    if not granted:
+        return False
+    return COMPOSE_SCOPE in granted or "https://mail.google.com/" in granted
+
+
 class GmailService:
-    """Thread-safe wrapper around the Gmail REST API (read-only scope)."""
+    """Thread-safe wrapper around the Gmail REST API (readonly + compose scopes)."""
 
     def __init__(self, local_dir: Path = LOCAL_DIR, token_file: Path | None = None):
         self.local_dir = local_dir
@@ -162,7 +237,8 @@ class GmailService:
 
         if not self.token_file.is_file():
             return None
-        creds = Credentials.from_authorized_user_file(str(self.token_file), SCOPES)
+        # Load with scopes=None so existing readonly-only tokens keep working cleanly.
+        creds = Credentials.from_authorized_user_file(str(self.token_file))
         if creds and creds.expired and creds.refresh_token:
             creds.refresh(Request())
             self._save_token(creds)
@@ -174,12 +250,17 @@ class GmailService:
         self.local_dir.mkdir(parents=True, exist_ok=True)
         self.token_file.write_text(creds.to_json(), encoding="utf-8")
 
-    def _build_client(self):
+    def _build_client(self, require_compose: bool = False):
         from googleapiclient.discovery import build
 
         creds = self._load_credentials()
         if creds is None:
-            raise EmailError(401, "Gmail is not connected yet. Open Settings → Gmail to connect.")
+            raise EmailError(401, "Gmail is not connected yet. Open Settings → Connect Gmail.")
+        if require_compose and not _has_compose_scope(creds):
+            raise EmailError(
+                403,
+                "Send/draft permission is not granted yet. Open Settings → Grant send access to approve it.",
+            )
         return build("gmail", "v1", credentials=creds, cache_discovery=False)
 
     def is_connected(self) -> bool:
@@ -189,9 +270,18 @@ class GmailService:
         except Exception:
             return False
 
+    def can_send(self) -> bool:
+        try:
+            with self._lock:
+                creds = self._load_credentials()
+                return creds is not None and _has_compose_scope(creds)
+        except Exception:
+            return False
+
     def status(self) -> EmailStatus:
         creds_file = self.credentials_path()
         connected = False
+        can_send = False
         email: str | None = None
         if self.token_file.is_file():
             try:
@@ -199,6 +289,7 @@ class GmailService:
                     creds = self._load_credentials()
                     if creds is not None:
                         connected = True
+                        can_send = _has_compose_scope(creds)
                         if self._cached_email is None:
                             from googleapiclient.discovery import build
 
@@ -208,10 +299,12 @@ class GmailService:
                         email = self._cached_email
             except Exception:
                 connected = False
+                can_send = False
                 self._cached_email = None
         return EmailStatus(
             configured=creds_file is not None,
             connected=connected,
+            can_send=can_send,
             email=email,
             credentials_file=creds_file.name if creds_file else None,
         )
@@ -224,7 +317,7 @@ class GmailService:
         if creds_file is None:
             raise EmailError(
                 404,
-                "No Google OAuth credentials JSON found in .local/. Download your Desktop app client secret there first.",
+                "No Google OAuth credentials JSON found in .local/. Download your OAuth client secret there first.",
             )
         with self._lock:
             try:
@@ -242,6 +335,7 @@ class GmailService:
                 client = build("gmail", "v1", credentials=creds, cache_discovery=False)
                 profile = client.users().getProfile(userId="me").execute()
                 self._cached_email = profile.get("emailAddress")
+                can_send = _has_compose_scope(creds)
             except EmailError:
                 raise
             except Exception as exc:
@@ -249,6 +343,7 @@ class GmailService:
         return EmailStatus(
             configured=True,
             connected=True,
+            can_send=can_send,
             email=self._cached_email,
             credentials_file=creds_file.name,
         )
@@ -261,6 +356,7 @@ class GmailService:
         return EmailStatus(
             configured=creds_file is not None,
             connected=False,
+            can_send=False,
             email=None,
             credentials_file=creds_file.name if creds_file else None,
         )
@@ -319,6 +415,48 @@ class GmailService:
         except Exception as exc:
             raise EmailError(502, f"Could not read that email: {exc}") from exc
 
+    def create_draft(self, to: str, subject: str, body: str) -> EmailActionResult:
+        raw = _encode_mime(to, subject, body)
+        try:
+            with self._lock:
+                client = self._build_client(require_compose=True)
+                result = client.users().drafts().create(
+                    userId="me",
+                    body={"message": {"raw": raw}},
+                ).execute()
+            return EmailActionResult(id=result["id"], status="drafted", to=to, subject=subject)
+        except EmailError:
+            raise
+        except Exception as exc:
+            raise EmailError(502, f"Could not save Gmail draft: {exc}") from exc
+
+    def send_message(self, to: str, subject: str, body: str, draft_id: str | None = None) -> EmailActionResult:
+        raw = _encode_mime(to, subject, body)
+        try:
+            with self._lock:
+                client = self._build_client(require_compose=True)
+                if draft_id:
+                    # Update the draft content first so user edits right before confirming are always sent.
+                    client.users().drafts().update(
+                        userId="me",
+                        id=draft_id,
+                        body={"message": {"raw": raw}},
+                    ).execute()
+                    result = client.users().drafts().send(
+                        userId="me",
+                        body={"id": draft_id},
+                    ).execute()
+                else:
+                    result = client.users().messages().send(
+                        userId="me",
+                        body={"raw": raw},
+                    ).execute()
+            return EmailActionResult(id=result["id"], status="sent", to=to, subject=subject)
+        except EmailError:
+            raise
+        except Exception as exc:
+            raise EmailError(502, f"Could not send email: {exc}") from exc
+
 
 gmail = GmailService()
 
@@ -329,4 +467,4 @@ def get_gmail() -> GmailService:
 
 if __name__ == "__main__":
     result = gmail.connect()
-    print(f"Connected Gmail: {result.email}")
+    print(f"Connected Gmail: {result.email} (can_send={result.can_send})")

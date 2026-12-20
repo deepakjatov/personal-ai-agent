@@ -1,4 +1,4 @@
-import type { EmailDetail, EmailStatus, Model, Settings, StreamEvent } from './types'
+import type { EmailActionResult, EmailDetail, EmailStatus, Model, Settings, StreamEvent } from './types'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -79,3 +79,21 @@ export const emailStatus = () => requestJson<EmailStatus>('email/status')
 export const connectEmail = () => requestJson<EmailStatus>('email/connect', { method: 'POST' })
 export const disconnectEmail = () => requestJson<EmailStatus>('email/disconnect', { method: 'POST' })
 export const readEmail = (id: string) => requestJson<EmailDetail>('email/messages/' + encodeURIComponent(id))
+export const summarizeEmail = (id: string, settings: Pick<Settings, 'endpoint' | 'model' | 'options'>) =>
+  requestJson<{ summary: string }>('email/messages/' + encodeURIComponent(id) + '/summarize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint: settings.endpoint, model: settings.model, options: settings.options }),
+  })
+export const saveEmailDraft = (payload: { to: string; subject: string; body: string }) =>
+  requestJson<EmailActionResult>('email/drafts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+export const sendEmail = (payload: { to: string; subject: string; body: string; draft_id?: string }) =>
+  requestJson<EmailActionResult>('email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })

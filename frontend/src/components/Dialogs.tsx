@@ -80,12 +80,15 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
     emailStatus().then(data => { if (active) setGmail(data) }).catch(() => { if (active) setGmail(null) })
     return () => { active = false }
   }, [])
-  async function toggleGmail() {
+  async function toggleGmail(reauth = false) {
     setGmailBusy(true)
     setGmailError('')
     try {
-      const next = gmail?.connected ? await disconnectEmail() : await connectEmail()
+      const next = gmail?.connected && !reauth ? await disconnectEmail() : await connectEmail()
       setGmail(next)
+      if (reauth && next.connected && !next.can_send) {
+        setGmailError("Send permission wasn't granted. Click Disconnect, then Connect Gmail again and check 'Manage drafts and send emails' on Google's screen (also ensure gmail.compose is added under Google Cloud → Data Access).")
+      }
     } catch (e) {
       setGmailError((e as Error).message)
     } finally { setGmailBusy(false) }
@@ -133,15 +136,24 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <Toggle label="Let the agent find files" value={draft.fileTools} change={v => patch({fileTools:v})} />
       <small>Search filenames in data/ and return download cards in chat.</small>
       <Toggle label="Let the agent access Gmail" value={draft.emailTools} change={v => patch({emailTools:v})} />
-      <small>Read-only inbox search via Google OAuth. Try /email unread.</small>
-      <div className="row">
+      <small>Search, summarize, and draft emails. Sending always requires UI confirmation.</small>
+      <div className="row gmail-row">
         <span className="hint">
-          {gmail?.connected ? `Connected: ${gmail.email ?? 'Gmail'}` : gmail?.configured ? 'Gmail credentials found · Not connected' : 'Add OAuth client JSON to .local/'}
+          {gmail?.connected
+            ? `${gmail.email ?? 'Gmail'} · ${gmail.can_send ? 'Read & send enabled' : 'Read-only'}`
+            : gmail?.configured ? 'Gmail credentials found · Not connected' : 'Add OAuth client JSON to .local/'}
         </span>
-        <button type="button" className="outlined compact" disabled={gmailBusy || (!gmail?.connected && !gmail?.configured)} onClick={toggleGmail}>
-          {gmailBusy && <LoaderCircle className="turning" />}
-          {gmail?.connected ? 'Disconnect' : 'Connect Gmail'}
-        </button>
+        <div className="gmail-actions">
+          {gmail?.connected && !gmail.can_send && (
+            <button type="button" className="primary compact" disabled={gmailBusy} onClick={() => toggleGmail(true)}>
+              {gmailBusy && <LoaderCircle className="turning" />}Grant send access
+            </button>
+          )}
+          <button type="button" className="outlined compact" disabled={gmailBusy || (!gmail?.connected && !gmail?.configured)} onClick={() => toggleGmail(false)}>
+            {gmailBusy && <LoaderCircle className="turning" />}
+            {gmail?.connected ? 'Disconnect' : 'Connect Gmail'}
+          </button>
+        </div>
       </div>
       {gmailError && <p role="alert" className="danger">{gmailError}</p>}
       <p>Chats, attached text and settings stay in this browser profile. Use Ctrl + Enter to send when Enter is off.</p>

@@ -17,6 +17,16 @@ class ToolContext:
 
 
 @dataclass(frozen=True)
+class ToolOutput:
+    """Structured result emitted by a tool, with optional LLM synthesis follow-up."""
+
+    fields: dict
+    reply: str
+    synthesize_system: str | None = None
+    synthesize_prompt: str | None = None
+
+
+@dataclass(frozen=True)
 class AgentTool:
     """Contract implemented by every tool available to the agent runner."""
 
@@ -25,7 +35,7 @@ class AgentTool:
     enabled: Callable[[ChatRequest], bool]
     parse_arguments: Callable[[dict], dict]
     start_event: Callable[[dict, bool], dict]
-    run: Callable[[ToolContext, dict], Awaitable[tuple[dict, str]]]
+    run: Callable[[ToolContext, dict], Awaitable[ToolOutput | tuple[dict, str]]]
     match_direct: Callable[[str], dict | None] | None = None
     available: Callable[[ToolContext], bool] | None = None
 

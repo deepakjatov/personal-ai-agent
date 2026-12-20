@@ -87,6 +87,8 @@ export default function App() {
       {ws.storageFull && <div role="alert" className="notice">Browser storage unavailable or full. New changes may be lost on reload.</div>}
       {current ? <>
         <Messages key={current.id} turns={current.turns} canRetry={!ws.busyId && !!model}
+          settings={{ endpoint: settings.endpoint, model, options: settings.options }}
+          updateDraft={ws.updateDraft}
           retry={t => send(t.question, t.file, true)} trace={id => {setTraceId(id); setPanel('trace')}} />
         <div className="measure chat-bottom">{composer}</div>
       </> : <div className="home">

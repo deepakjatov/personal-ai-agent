@@ -26,19 +26,21 @@ export function Trace({turns, selected, select, close}: {
   const total = input + output
   const search = turn?.search
   const emailSearch = turn?.emailSearch
-  const directTool = search?.direct || emailSearch?.direct
+  const emailDraft = turn?.emailDraft
+  const directTool = search?.direct || (emailSearch?.direct && emailSearch.mode !== 'summarize')
   const nodes = [
     {icon: MessageSquare, label: 'User message', detail: turn ? turn.question : 'Waiting for a message'},
     {icon: Server, label: 'FastAPI', detail: turn?.runId ? 'Request accepted' : 'Validate request'},
     ...(!directTool ? [{icon: Cpu, label: 'Ollama', detail: turn?.model || 'Run local model'}] : []),
     ...(search ? [{icon: FolderSearch, label: 'Find files', detail: (search.query || 'All files') +
       (search.total != null ? ' · ' + search.total + ' found' : '')}] : []),
-    ...(emailSearch ? [{icon: Mail, label: 'Find emails', detail: (emailSearch.query || 'Recent emails') +
+    ...(emailSearch ? [{icon: Mail, label: emailSearch.mode === 'summarize' ? 'Summarize emails' : 'Find emails', detail: (emailSearch.query || 'Recent emails') +
       (emailSearch.total != null ? ' · ' + emailSearch.total + ' found' : '')}] : []),
+    ...(emailDraft ? [{icon: Mail, label: 'Draft email', detail: emailDraft.to || 'Editable draft'}] : []),
     {icon: Text, label: 'Response', detail: usage ? (usage.finish_reason === 'length' ? 'Output limit reached' : 'Stream complete') : 'Stream tokens'},
   ]
   const stage = !turn ? -1 : usage ? nodes.length : turn.answer ? nodes.length - 1 :
-    (search || emailSearch) ? nodes.length - 2 : turn.runId ? 2 : 1
+    (search || emailSearch || emailDraft) ? nodes.length - 2 : turn.runId ? 2 : 1
   return <aside className="inspector">
     <header><Activity /><h2>Run trace</h2><IconButton icon={X} label="Close trace" onClick={close} /></header>
     <div className="panel-body">

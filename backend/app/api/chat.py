@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.agent import run_chat
-from app.api.email import Gmail
 from app.api.files import Bucket
+from app.gmail import GmailService, get_gmail
 from app.providers import ChatProvider, ProviderError
 from app.schemas import ChatRequest, Connection, ModelInfo
 
@@ -20,6 +20,7 @@ def get_provider(request: Request) -> ChatProvider:
 
 
 Provider = Annotated[ChatProvider, Depends(get_provider)]
+Gmail = Annotated[GmailService, Depends(get_gmail)]
 
 
 @router.get("/health")

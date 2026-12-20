@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { chat } from '../lib/api'
 import { advance, context, previousRuns, promptText, restore } from '../lib/chat'
-import { defaults, type Attachment, type Conversation, type Settings, type Turn } from '../lib/types'
+import { defaults, type Attachment, type Conversation, type EmailDraft, type Settings, type Turn } from '../lib/types'
 
 function read<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem('orbit.' + key) ?? 'null') ?? fallback }
@@ -58,6 +58,13 @@ export function useWorkspace() {
     if (title.trim()) setChats(list => list.map(c => c.id === id ? { ...c, title: title.trim() } : c))
   }
 
+  function updateDraft(turnId: string, draft: EmailDraft) {
+    setChats(list => list.map(c => ({
+      ...c,
+      turns: c.turns.map(t => t.id === turnId ? { ...t, emailDraft: draft } : t),
+    })))
+  }
+
   async function send(model: string, question: string, file?: Attachment, retry = false) {
     if (controller.current || !model || !question.trim()) return
     const abort = new AbortController()
@@ -97,7 +104,7 @@ export function useWorkspace() {
   }
 
   return {
-    settings, patch, chats, current, select, remove, rename, busyId,
+    settings, patch, chats, current, select, remove, rename, updateDraft, busyId,
     stop: () => controller.current?.abort(), send, storageFull: saveError || configError,
   }
 }

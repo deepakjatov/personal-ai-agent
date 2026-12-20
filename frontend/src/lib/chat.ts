@@ -22,7 +22,8 @@ export function context(chat: Conversation | undefined, n: number) {
       role: 'assistant',
       content: t.answer
         + (t.search?.files?.length ? '\nFiles returned: ' + t.search.files.map(f => f.name).join(', ') : '')
-        + (t.emailSearch?.emails?.length ? '\nEmails returned: ' + t.emailSearch.emails.map(e => `${e.subject} (from ${e.sender})`).join('; ') : ''),
+        + (t.emailSearch?.emails?.length ? '\nEmails returned: ' + t.emailSearch.emails.map(e => `${e.subject} (from ${e.sender})`).join('; ') : '')
+        + (t.emailDraft ? `\nDraft card (${t.emailDraft.status}): To: ${t.emailDraft.to} | Subject: ${t.emailDraft.subject} | Body: ${t.emailDraft.body}` : ''),
     },
   ])
 }
@@ -33,10 +34,21 @@ export function advance(turn: Turn, event: StreamEvent): Turn {
     case 'accepted': return { ...current, status: 'accepted', runId: event.run_id }
     case 'generating': return { ...current, status: 'generating' }
     case 'tool_start':
-      if (event.name === 'find_emails') {
+      if (event.name === 'find_emails' || event.name === 'summarize_emails') {
         return {
           ...current, status: 'generating', answer: '',
-          emailSearch: { query: event.query, direct: event.direct, start: event.elapsed_ms },
+          emailSearch: {
+            query: event.query,
+            direct: event.direct,
+            mode: event.name === 'summarize_emails' ? 'summarize' : 'search',
+            start: event.elapsed_ms,
+          },
+        }
+      }
+      if (event.name === 'draft_email') {
+        return {
+          ...current, status: 'generating', answer: '',
+          emailDraft: { to: event.query, subject: '', body: '', status: 'pending' },
         }
       }
       return {
@@ -44,6 +56,9 @@ export function advance(turn: Turn, event: StreamEvent): Turn {
         search: { query: event.query, direct: event.direct, start: event.elapsed_ms },
       }
     case 'tool_result':
+      if (event.draft) {
+        return { ...current, emailDraft: event.draft }
+      }
       if (event.emails !== undefined && current.emailSearch) {
         return {
           ...current, emailSearch: { ...current.emailSearch, end: event.elapsed_ms, total: event.total, emails: event.emails },

@@ -3,19 +3,22 @@ import { Activity, FileText, RotateCw } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { duration, running } from '../lib/chat'
-import type { Turn } from '../lib/types'
+import type { EmailDraft, Settings, Turn } from '../lib/types'
 import { CopyButton, IconButton } from './Ui'
 import { FileCard } from './Files'
 import { EmailCard } from './Emails'
+import { EmailDraftCard } from './EmailDraftCard'
 
 interface Props {
   turns: Turn[]
+  settings: Pick<Settings, 'endpoint' | 'model' | 'options'>
+  updateDraft: (turnId: string, draft: EmailDraft) => void
   retry: (turn: Turn) => void
   canRetry: boolean
   trace: (id: string) => void
 }
 
-export function Messages({turns, retry, canRetry, trace}: Props) {
+export function Messages({turns, settings, updateDraft, retry, canRetry, trace}: Props) {
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const lastId = turns.at(-1)?.id
@@ -35,14 +38,14 @@ export function Messages({turns, retry, canRetry, trace}: Props) {
           {t.question}
         </div>
         <div className="answer">
-          <div className="author"><img src="/orbit.svg" alt="" />Orbit<span>{t.search?.direct ? 'Files' : t.emailSearch?.direct ? 'Gmail' : t.model}</span></div>
+          <div className="author"><img src="/orbit.svg" alt="" />Orbit<span>{t.search?.direct ? 'Files' : t.emailSearch?.direct && t.emailSearch.mode !== 'summarize' ? 'Gmail' : t.emailDraft ? 'Draft' : t.model}</span></div>
           <div className="markdown">
             {t.answer && <Markdown remarkPlugins={[remarkGfm]} components={{
               a: props => <a {...props} target="_blank" rel="noreferrer noopener" />,
               img: props => <span>{props.alt || 'Image'}</span>,
               pre: ({children}) => <pre>{children}</pre>,
             }}>{t.answer}</Markdown>}
-            {running(t.status) && !t.answer && <span className="waiting" role="status">{t.search ? 'Searching files' : t.emailSearch ? 'Searching Gmail' : 'Generating'}<span>…</span></span>}
+            {running(t.status) && !t.answer && <span className="waiting" role="status">{t.search ? 'Searching files' : t.emailSearch ? (t.emailSearch.mode === 'summarize' ? 'Summarizing emails' : 'Searching Gmail') : t.emailDraft ? 'Preparing draft' : 'Generating'}<span>…</span></span>}
             {t.status === 'error' && <div className="notice" role="alert">{t.error}</div>}
             {t.status === 'stopped' && <p className="muted">Generation stopped.</p>}
             {t.usage?.finish_reason === 'length' && <p className="muted">Output limit reached.</p>}
@@ -51,7 +54,10 @@ export function Messages({turns, retry, canRetry, trace}: Props) {
             {t.search.files.map(f => <FileCard key={f.name} file={f} />)}
           </div>}
           {!!t.emailSearch?.emails?.length && <div className="answer-files">
-            {t.emailSearch.emails.map(e => <EmailCard key={e.id} email={e} />)}
+            {t.emailSearch.emails.map(e => <EmailCard key={e.id} email={e} settings={settings} />)}
+          </div>}
+          {t.emailDraft && <div className="answer-files">
+            <EmailDraftCard draft={t.emailDraft} onChange={next => updateDraft(t.id, next)} />
           </div>}
           <div className="answer-tools">
             {t.answer && <CopyButton text={t.answer} />}

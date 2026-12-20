@@ -4,8 +4,14 @@ import unittest
 import httpx
 
 from app.api import get_provider
+from app.gmail import get_gmail
 from app.main import app
 from app.providers.ollama import OllamaProvider
+
+
+class _NoGmail:
+    def is_connected(self) -> bool:
+        return False
 
 
 class ApiTests(unittest.IsolatedAsyncioTestCase):
@@ -28,6 +34,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
                 yield OllamaProvider(client)
 
         app.dependency_overrides[get_provider] = provider
+        app.dependency_overrides[get_gmail] = lambda: _NoGmail()
         self.addCleanup(app.dependency_overrides.clear)
         self.client = await self.enterAsyncContext(httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://localhost"

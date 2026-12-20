@@ -85,6 +85,7 @@ export interface EmailDetail extends EmailSummary {
 export interface EmailStatus {
   configured: boolean
   connected: boolean
+  can_send?: boolean
   email: string | null
   credentials_file: string | null
 }
@@ -92,17 +93,34 @@ export interface EmailStatus {
 export interface EmailSearch {
   query: string
   direct: boolean
+  mode?: 'search' | 'summarize'
   start: number
   end?: number
   total?: number
   emails?: EmailSummary[]
 }
 
+export interface EmailDraft {
+  to: string
+  subject: string
+  body: string
+  status: 'pending' | 'drafted' | 'sent' | 'discarded'
+  draftId?: string
+  messageId?: string
+}
+
+export interface EmailActionResult {
+  id: string
+  status: string
+  to: string
+  subject: string
+}
+
 export type StreamEvent = { elapsed_ms: number } & (
   | { type: 'accepted'; run_id: string }
   | { type: 'generating' }
-  | { type: 'tool_start'; name: 'find_files' | 'find_emails'; query: string; direct: boolean }
-  | { type: 'tool_result'; files?: StoredFile[]; emails?: EmailSummary[]; total: number }
+  | { type: 'tool_start'; name: 'find_files' | 'find_emails' | 'summarize_emails' | 'draft_email'; query: string; direct: boolean }
+  | { type: 'tool_result'; files?: StoredFile[]; emails?: EmailSummary[]; draft?: EmailDraft; total: number }
   | { type: 'delta'; content: string }
   | ({ type: 'done' } & Usage)
   | { type: 'error'; message: string }
@@ -114,6 +132,7 @@ export type Status = 'pending' | 'accepted' | 'generating' | 'streaming' | 'done
 export interface Turn {
   search?: FileSearch
   emailSearch?: EmailSearch
+  emailDraft?: EmailDraft
   id: string
   question: string
   file?: Attachment
