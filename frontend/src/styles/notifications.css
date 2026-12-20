@@ -1,0 +1,64 @@
+.toolbar .alert-bell { position: relative; min-width: 36px; padding: 0 9px; flex-shrink: 0; }
+.alert-bell b {
+  position: absolute; top: -1px; right: -2px; background: var(--accent); color: var(--bg); border-radius: 12px;
+  min-width: 16px; padding: 1px 4px; font-size: 10px; line-height: 14px; box-shadow: 0 0 0 2px var(--bg);
+}
+.alert-center { width: min(566px, 96vw); }
+.alert-center .dialog-inner { padding: 22px 24px 24px; }
+.alert-center header { margin-bottom: 16px; }
+.alert-center header h2 { font-size: 21px; letter-spacing: -.04em; }
+.alert-tabs { display: flex; align-items: center; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.alert-tabs button { padding-inline: 11px; color: var(--sub); gap: 7px; }
+.alert-tabs .icon-btn { margin-left: auto; padding: 0; }
+.alert-tabs button[aria-pressed=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); }
+.alert-center svg.lucide { width: 16px; height: 16px; }
+.alert-center .alert-summary { min-height: 53px; }
+.alert-summary button { color: var(--text); font-size: 12px; }
+.alerts-empty { text-align: center; padding: 19px 10px 30px; }
+.alerts-empty p { max-width: 315px; margin: 8px auto 20px; }
+.alerts-empty button { min-height: 40px; padding-inline: 20px; }
+.alert-emblem, .alert-icon {
+  flex: none; display: grid; place-items: center; color: var(--tone, var(--accent));
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.alert-emblem { width: 55px; height: 55px; margin: 0 auto 18px; border-radius: 18px; }
+.alert-emblem svg.lucide { width: 26px; height: 26px; }
+.alert-icon { width: 39px; height: 39px; border-radius: 13px; }
+.alert-icon svg.lucide { width: 19px; height: 19px; }
+.alert-entry.offer, .alert-entry.shortlist { --tone: var(--mint); }
+.alert-entry.assessment { --tone: var(--lilac); }
+.alert-entry.interview { --tone: var(--sky); }
+.alert-entry.rejected { --tone: var(--sub); }
+.alert-entry + .alert-entry { border-top: 1px solid var(--line); }
+.alert-entry > button { width: 100%; gap: 13px; padding: 14px 8px; align-items: flex-start; text-align: left; }
+.alert-copy { display: grid; gap: 3px; min-width: 0; flex: 1; font-weight: 400; color: var(--text); }
+.alert-copy > * { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.alert-copy strong { font-size: 14px; color: var(--fg); font-weight: 600; }
+.alert-copy i { display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--accent); }
+.alert-entry time { color: var(--sub); font-size: 12px; font-weight: 400; }
+.alert-detail { padding: 12px; border-radius: 11px; background: var(--bg); margin: 0 0 12px; overflow-wrap: anywhere; }
+.alert-message { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.65; max-height: 37dvh; overflow: auto; }
+.alert-settings { padding: 0; border: 0; margin: 0; min-width: 0; }
+.alert-settings h3 { display: flex; align-items: center; gap: 8px; color: var(--text); margin: 21px 0 12px; }
+.alert-settings .toggle { margin: 14px 0; gap: 16px; }
+.alert-settings .toggle input { flex-shrink: 0; }
+.alert-settings small { line-height: 1.55; }
+.alert-settings .install-help { margin-top: 12px; border: 0; }
+.alert-settings .install-help summary { color: var(--text); padding-bottom: 0; }
+.alert-settings .wide + .wide { margin-top: 12px; }
+.alert-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.alert-device { margin-top: 12px; }
+@media (max-width: 520px) {
+  .alert-center .dialog-inner { padding: 18px 15px; }
+  .alert-tabs { gap: 2px; }
+  .alert-tabs button { padding-inline: 8px; font-size: 12px; gap: 4px; }
+  .alert-entry > button { padding-inline: 0; gap: 9px; }
+  .alert-icon { width: 34px; height: 34px; }
+}
+@media (max-width: 420px) {
+  .alert-tabs button:not(.icon-btn) svg { display: none; }
+}
+@media (display-mode: standalone) {
+  .app { padding-bottom: env(safe-area-inset-bottom); }
+  .app textarea, .app input:not([type=checkbox],[type=range],[type=file]), .app select { font-size: 16px; }
+}

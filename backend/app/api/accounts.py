@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from app.auth import User, audit, cookie, current, new_session, set_cookie
+from app.auth import User, audit, cookie, current, new_session, revoke_session, set_cookie
 
 router = APIRouter(prefix="/api", tags=["account"])
 
@@ -35,7 +35,7 @@ def session(request: Request):
 def logout(user: User, request: Request, response: Response):
     config = request.app.state.config
     with request.app.state.db.begin() as conn:
-        conn.execute(text("UPDATE sessions SET revoked_at=now() WHERE id=:sid"), {"sid": user.session_id})
+        revoke_session(conn, user.session_id)
         audit(conn, "logout", user.user_id, user.organization_id)
     for name in ("session", "flow"):
         response.delete_cookie(cookie(config, name), secure=config.secure, httponly=True, samesite="lax")

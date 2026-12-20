@@ -11,6 +11,7 @@ export default function nextConfig(phase: string): NextConfig {
 
   return {
     turbopack,
+    allowedDevOrigins: ['*.trycloudflare.com'],
     devIndicators: false,
     logging: { incomingRequests: false },
     experimental: {

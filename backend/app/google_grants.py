@@ -10,7 +10,7 @@ from google.oauth2.credentials import Credentials
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
-from app.auth import Principal, audit
+from app.auth import MembershipScope, audit
 from app.database import Config
 from app.gmail import READ_SCOPE, SCOPES, _has_compose_scope
 
@@ -28,7 +28,7 @@ def has_drive_readonly(credentials: Credentials | None) -> bool:
 
 
 class GoogleGrant:
-    def __init__(self, db: Engine, config: Config, user: Principal, service: Service):
+    def __init__(self, db: Engine, config: Config, user: MembershipScope, service: Service):
         self.db, self.config, self.user, self.service = db, config, user, service
         self.params = {**user.scope, "service": service}
         self.cipher = Fernet(config.token_key)

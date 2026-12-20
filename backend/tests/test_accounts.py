@@ -52,12 +52,13 @@ class GoogleProtocol(unittest.TestCase):
 
 
 @unittest.skipUnless(os.getenv("ORBIT_PG_TESTS") == "1", "Set ORBIT_PG_TESTS=1 with PostgreSQL running")
-class Accounts(unittest.IsolatedAsyncioTestCase):
+class AccountCase(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         config = replace(Config.load(), client_id="test-client", client_secret="test-secret",
                          data=Path(temp.name) / "organizations", origin="http://127.0.0.1:5173")
+        config = replace(config, notifications=replace(config.notifications, worker=False))
         base = database(config)
         self.addCleanup(base.dispose)
         schema = "orbit_test_" + uuid4().hex
@@ -126,6 +127,8 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
         self.assertIn("SameSite=lax", resp.headers["set-cookie"])
         return await self.account(client)
 
+
+class Accounts(AccountCase):
     async def test_access_and_one_time_flow(self):
         for path in ["files", "drive/status", "drive/files", "email/status", "workspace", "files/download?name=sample.txt"]:
             self.assertEqual((await self.a.get("/api/" + path)).status_code, 401)

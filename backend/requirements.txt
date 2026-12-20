@@ -10,3 +10,4 @@ psycopg[binary]>=3.2.6,<4
 Authlib>=1.6.1,<2
 cryptography>=44,<53
 python-dotenv>=1.1,<2
+pywebpush>=2.0.3,<3

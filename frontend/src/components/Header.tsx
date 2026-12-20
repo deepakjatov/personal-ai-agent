@@ -1,4 +1,4 @@
-import { Check, ChevronDown, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
+import { Bell, Check, ChevronDown, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Connection } from '../hooks/useModels'
 import type { Panel } from '../lib/types'
@@ -13,9 +13,11 @@ interface Props {
   openSidebar: () => void
   collapsed: boolean
   settings: () => void
+  openAlerts: () => void
+  unread: number
 }
 
-export function Header({model, connection, choose, panel, toggle, openSidebar, collapsed, settings}: Props) {
+export function Header({model, connection, choose, panel, toggle, openSidebar, collapsed, settings, openAlerts, unread}: Props) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const {models, error, loading, refresh} = connection
@@ -52,6 +54,9 @@ export function Header({model, connection, choose, panel, toggle, openSidebar, c
     </div>
     {!error && model && <span className="local-badge">Local</span>}
     <div className="toolbar">
+      <button className="alert-bell" title="Alerts" aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'} onClick={openAlerts}>
+        <Bell />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}
+      </button>
       <button title="Run trace" aria-label="Run trace" aria-pressed={panel === 'trace'} onClick={() => toggle('trace')}>
         <Activity /><span>Trace</span>
       </button>

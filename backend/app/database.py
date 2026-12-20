@@ -10,6 +10,8 @@ from dotenv import dotenv_values
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine, make_url
 
+from app.notifications.config import NotificationConfig
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -22,6 +24,7 @@ class Config:
     origin: str = "http://127.0.0.1:5173"
     data: Path = ROOT / "data" / "organizations"
     ollama_endpoints: tuple[str, ...] = ("http://127.0.0.1:11434",)
+    notifications: NotificationConfig = field(default_factory=NotificationConfig)
 
     @property
     def callback(self):
@@ -57,7 +60,8 @@ class Config:
         if not all(1 <= port <= 65535 for port in ports):
             raise RuntimeError("ORBIT_OLLAMA_PORTS requires a comma-separated list of valid ports.")
         return cls(env.get("DATABASE_URL", ""), env.get("ORBIT_TOKEN_KEY", ""), client_id, secret, origin,
-                   ollama_endpoints=tuple(f"http://127.0.0.1:{port}" for port in ports))
+                   ollama_endpoints=tuple(f"http://127.0.0.1:{port}" for port in ports),
+                   notifications=NotificationConfig.load(env, origin, ROOT / ".local"))
 
 
 def database(config: Config) -> Engine:

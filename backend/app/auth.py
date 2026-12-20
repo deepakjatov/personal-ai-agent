@@ -29,9 +29,17 @@ def set_cookie(response: Response, config: Config, value: str, name="session", a
 
 
 @dataclass(frozen=True)
-class Principal:
+class MembershipScope:
     user_id: UUID
     organization_id: UUID
+
+    @property
+    def scope(self):
+        return {"user": self.user_id, "org": self.organization_id}
+
+
+@dataclass(frozen=True)
+class Principal(MembershipScope):
     session_id: UUID
     role: str
     name: str
@@ -39,10 +47,6 @@ class Principal:
     subject: str
     organization: str
     plan: str
-
-    @property
-    def scope(self):
-        return {"user": self.user_id, "org": self.organization_id}
 
 
 def audit(conn: Connection, event: str, user=None, org=None):
@@ -102,10 +106,17 @@ def require_user(request: Request) -> Principal:
 User = Annotated[Principal, Depends(require_user)]
 
 
+def revoke_session(conn: Connection, session_id: UUID):
+    conn.execute(text("UPDATE sessions SET revoked_at=now() WHERE id=:sid"), {"sid": session_id})
+    conn.execute(text("DELETE FROM push_devices WHERE session_id=:sid"), {"sid": session_id})
+
+
 def new_session(conn: Connection, user: UUID, org: UUID, previous: str | None) -> str:
     token = secrets.token_urlsafe(40)
     if previous:
-        conn.execute(text("UPDATE sessions SET revoked_at=now() WHERE token_hash=:hash"), {"hash": digest(previous)})
+        old = conn.scalar(text("SELECT id FROM sessions WHERE token_hash=:hash"), {"hash": digest(previous)})
+        if old:
+            revoke_session(conn, old)
     conn.execute(text("""
         INSERT INTO sessions (token_hash,user_id,organization_id,expires_at)
         VALUES (:hash,:user,:org,now()+:ttl * interval '1 second')

@@ -1,4 +1,4 @@
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 
 import httpx
@@ -8,6 +8,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api import router
 from app.database import Config, database, migrate
+from app.notifications.worker import workers
 from app.providers.ollama import OllamaProvider
 
 
@@ -19,7 +20,9 @@ async def lifespan(app: FastAPI):
         migrate(app.state.db)
         async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
             app.state.provider = OllamaProvider(client, app.state.config.ollama_endpoints)
-            yield
+            config = app.state.config
+            async with workers(app.state.db, config) if config.notifications.worker else nullcontext():
+                yield
     finally:
         app.state.db.dispose()
 
@@ -39,6 +42,11 @@ def create_app(config: Config | None = None):
         response = await call_next(request)
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+        if request.url.path == "/manifest.webmanifest":
+            response.headers["Content-Type"] = "application/manifest+json"
+        if request.url.path == "/sw.js":
+            response.headers["Cache-Control"] = "no-cache"
+            response.headers["Content-Security-Policy"] = "default-src 'self'"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"

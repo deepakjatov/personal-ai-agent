@@ -10,6 +10,8 @@ import { Trace } from './components/Trace'
 import { Dialogs } from './components/Dialogs'
 import { Integrations } from './components/Integrations'
 import { Files } from './components/Files'
+import { AlertCenter } from './features/notifications/AlertCenter'
+import { useAlerts } from './features/notifications/useAlerts'
 import { useWorkspace } from './hooks/useWorkspace'
 import { useModels } from './hooks/useModels'
 import { chooseModel } from './lib/chat'
@@ -24,6 +26,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
   const connection = useModels(settings.endpoint)
   const model = chooseModel(connection.models, settings.model)
   const [dialog, setDialog] = useState<Dialog>(integrationNotice !== undefined ? 'integrations' : null)
+  const alerts = useAlerts(setDialog)
   const [notice, setNotice] = useState(integrationNotice)
   const [panel, setPanel] = useState<Panel>(null)
   const [traceId, setTraceId] = useState<string>()
@@ -86,6 +89,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
       hide={() => {if (matchMedia('(max-width: 800px)').matches) showMenu(false); else collapse(true)}} />
     <main>
       <Header model={model} connection={connection} choose={model => ws.patch({model})}
+        openAlerts={alerts.open} unread={alerts.count}
         panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => setDialog('settings')}
         collapsed={collapsed} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
       {ws.saveError && <div role="alert" className="notice">{ws.saveError}<button onClick={() => void ws.flush()}>Retry</button></div>}
@@ -112,7 +116,9 @@ export default function App({account, initial, integrationNotice}: {account: Acc
     {panel && <button aria-label="Close side panel" className="overlay panel-overlay" onClick={() => setPanel(null)} />}
     {panel === 'config' && <Controls ws={ws} close={() => setPanel(null)} expand={() => setDialog('system')} />}
     {panel === 'trace' && <Trace turns={current?.turns ?? []} selected={traceId} select={setTraceId} close={() => setPanel(null)} />}
-    {dialog === 'integrations' ? <Integrations ws={ws} notice={notice} close={() => {
+    {dialog === 'alerts' ? <AlertCenter close={() => setDialog(null)} connect={() => setDialog('integrations')}
+      onCount={alerts.setCount} revision={alerts.revision} /> :
+      dialog === 'integrations' ? <Integrations ws={ws} notice={notice} close={() => {
       setNotice(undefined)
       setDialog(null)
     }} /> : dialog === 'files' ? <Files close={() => setDialog(null)} enabled={settings.fileTools}

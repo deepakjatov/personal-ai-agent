@@ -179,4 +179,4 @@ export interface Turn {
 
 export interface Conversation { id: string; title: string; turns: Turn[] }
 export type Panel = 'config' | 'trace' | null
-export type Dialog = 'integrations' | 'settings' | 'search' | 'history' | 'prompts' | 'system' | 'files' | null
+export type Dialog = 'alerts' | 'integrations' | 'settings' | 'search' | 'history' | 'prompts' | 'system' | 'files' | null
