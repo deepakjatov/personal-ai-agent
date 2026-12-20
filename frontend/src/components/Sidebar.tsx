@@ -35,7 +35,7 @@ export function Sidebar({ws, connection, navigate, modal, hide, visible}: Props)
       </button>
       <nav>
         <button onClick={() => modal('search')}><Search />Search chats<kbd>Ctrl K</kbd></button>
-        <button onClick={() => modal('files')}><Folder />Files</button>
+        <button onClick={() => modal('files')}><Folder />Orbit Storage</button>
         <button onClick={() => modal('prompts')}><BookOpen />Prompt library</button>
         <button onClick={() => modal('history')}><History />Run history</button>
       </nav>

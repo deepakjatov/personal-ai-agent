@@ -111,7 +111,7 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <Toggle label="Animate the home screen" value={draft.animate} change={v => patch({animate:v})} />
       <Toggle label="Send with Enter" value={draft.enterSends} change={v => patch({enterSends:v})} />
       <Toggle label="Open trace when sending" value={draft.showTrace} change={v => patch({showTrace:v})} />
-      <Toggle label="Let the agent find files" value={draft.fileTools} change={v => patch({fileTools:v})} />
+      <Toggle label="Let the agent search Orbit Storage" value={draft.fileTools} change={v => patch({fileTools:v})} />
       <small>Search files in your workspace and return download cards in chat.</small>
       <Toggle label="Let the agent access Gmail" value={draft.emailTools} change={v => patch({emailTools:v})} />
       <small>Search, summarize, and draft emails. Sending always requires UI confirmation.</small>

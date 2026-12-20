@@ -34,7 +34,7 @@ export function Trace({turns, selected, select, close}: {
     {icon: MessageSquare, label: 'User message', detail: turn ? turn.question : 'Waiting for a message'},
     {icon: Server, label: 'FastAPI', detail: turn?.runId ? 'Request accepted' : 'Validate request'},
     ...(!directTool ? [{icon: Cpu, label: 'Ollama', detail: turn?.model || 'Run local model'}] : []),
-    ...(search ? [{icon: FolderSearch, label: 'Find files', detail: (search.query || 'All files') +
+    ...(search ? [{icon: FolderSearch, label: 'Orbit Storage', detail: (search.query || 'All files') +
       (search.total != null ? ' · ' + search.total + ' found' : '')}] : []),
     ...(driveSearch ? [{icon: HardDrive, label: driveSearch.mode === 'read' ? 'Read Drive file' : 'Find Drive files', detail: (driveSearch.query || 'Recent Drive files') +
       (driveSearch.total != null ? ' · ' + driveSearch.total + ' found' : '')}] : []),
@@ -70,7 +70,7 @@ export function Trace({turns, selected, select, close}: {
         <>
           {turn.error && <p className="danger">{turn.error}</p>}
           {search && <details>
-            <summary>File search details</summary>
+            <summary>Orbit Storage details</summary>
             <dl>
               <dt>Tool</dt><dd>find_files · {search.direct ? 'Direct request' : 'Ollama tool call'}</dd>
               <dt>Search</dt><dd>{search.query || 'All files'}</dd>

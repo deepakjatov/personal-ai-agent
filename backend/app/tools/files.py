@@ -41,7 +41,7 @@ def direct_query(prompt: str) -> str | None:
     if re.fullmatch(
         r"(?i)(?:please )?(?:(?:can|could|would) you )?(?:list|show|give|send|what|which)"
         r"(?: me| are| do you have)?(?: all)?(?: my| the| available| uploaded| saved| stored| data)*"
-        r" files?(?: (?:do i have|are there|are available|have i uploaded|in (?:my |the )?(?:bucket|data folder)))?[?.!]*",
+        r" files?(?: (?:do i have|are there|are available|have i uploaded|in (?:my |the )?(?:bucket|data folder|orbit storage)))?[?.!]*",
         prompt,
     ):
         return ""
@@ -75,11 +75,11 @@ def find_files(bucket: LocalBucket, query: str) -> tuple[list[StoredFile], int]:
 
 def file_reply(total: int, shown: int) -> str:
     if not total:
-        return "No matching files in the data folder. Open **Files** to upload one or try another name."
+        return "No matching files in Orbit Storage. Open **Orbit Storage** to upload one or try another name."
     if total == 1:
         return "Here’s your file."
     if shown < total:
-        return f"Showing the newest {shown} of {total} matching files. Open **Files** to browse them all."
+        return f"Showing the newest {shown} of {total} matching files. Open **Orbit Storage** to browse them all."
     return f"I found {total} files."
 
 

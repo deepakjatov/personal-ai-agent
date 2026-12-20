@@ -82,7 +82,7 @@ export function Composer({ws, connection, model, system, draft, setDraft, input,
       <div className="composer-tools">
         <input type="file" hidden ref={fileInput} onChange={e => { void attach(e.target.files?.[0]); e.target.value = '' }} />
         <IconButton className="attach" icon={Paperclip} label="Attach text or code file" onClick={() => fileInput.current?.click()} />
-        <IconButton className="attach" icon={FolderOpen} label="Browse or upload files" onClick={library} />
+        <IconButton className="attach" icon={FolderOpen} label="Browse or upload to Orbit Storage" onClick={library} />
         <span className="separator" />
         <button onClick={system} title="Edit system prompt"><ScrollText />System prompt</button>
         {active ? <button className="send" aria-label="Stop generating" onClick={ws.stop}><Square fill="currentColor" size={15} /></button> :

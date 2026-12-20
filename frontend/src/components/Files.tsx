@@ -84,7 +84,7 @@ export function Files({close, attach, enabled}: {
 
   const all = library?.files ?? []
   const shown = all.filter(f => f.name.toLowerCase().includes(filter.toLowerCase().trim()))
-  return <Modal className="files-modal" title="Files" close={close}>
+  return <Modal className="files-modal" title="Orbit Storage" close={close}>
     <input hidden type="file" multiple ref={input} onChange={e => {void upload(e.currentTarget.files); e.currentTarget.value = ''}} />
     <button className={'drop-area' + (over ? ' over' : '')} disabled={!library || !!busy}
       onClick={() => input.current?.click()}
@@ -101,7 +101,7 @@ export function Files({close, attach, enabled}: {
       {!!errors.length && <div role="alert">{errors.map((e,i) => <small key={i} className="danger">{e}</small>)}</div>}
     </div>
     <div className="row file-heading">
-      <span><FolderOpen />Workspace files</span>
+      <span><FolderOpen />Stored in workspace</span>
       <small>{all.length} {all.length === 1 ? 'file' : 'files'} · {formatBytes(all.reduce((n,f) => n + f.size, 0))}</small>
       <IconButton icon={RefreshCw} label="Refresh files" disabled={!!busy} onClick={() => void reload()} />
     </div>
