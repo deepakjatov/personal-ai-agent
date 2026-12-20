@@ -4,6 +4,8 @@ import unittest
 import httpx
 
 from app.api import get_provider
+from app.auth import require_user
+from app.storage import get_bucket
 from app.gmail import get_gmail
 from app.main import app
 from app.providers.ollama import OllamaProvider
@@ -31,9 +33,11 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
 
         async def provider():
             async with httpx.AsyncClient(transport=httpx.MockTransport(self.server)) as client:
-                yield OllamaProvider(client)
+                yield OllamaProvider(client, ("http://127.0.0.1:11434", "http://127.0.0.1:1234"))
 
         app.dependency_overrides[get_provider] = provider
+        app.dependency_overrides[require_user] = lambda: object()
+        app.dependency_overrides[get_bucket] = lambda: None
         app.dependency_overrides[get_gmail] = lambda: _NoGmail()
         self.addCleanup(app.dependency_overrides.clear)
         self.client = await self.enterAsyncContext(httpx.AsyncClient(

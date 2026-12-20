@@ -3,46 +3,32 @@ import { chat } from '../lib/api'
 import { advance, context, previousRuns, promptText, restore } from '../lib/chat'
 import { defaults, type Attachment, type Conversation, type EmailDraft, type Settings, type Turn } from '../lib/types'
 
-function read<T>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem('orbit.' + key) ?? 'null') ?? fallback }
-  catch { return fallback }
-}
+import { workspaceWriter, type Account, type Snapshot } from '../lib/session'
 
-function useLocal<T>(key: string, load: () => T, delay = 0) {
-  const [data, setData] = useState(load)
-  const [failed, setFailed] = useState(false)
-  const saved = useRef(data)
-  useEffect(() => {
-    if (data === saved.current) return
-    const save = () => {
-      if (data === saved.current) return
-      try {
-        localStorage.setItem('orbit.' + key, JSON.stringify(data))
-        saved.current = data
-        setFailed(false)
-      } catch { setFailed(true) }
-    }
-    // Avoid synchronous storage writes on every streamed token.
-    const timer = setTimeout(save, delay)
-    window.addEventListener('pagehide', save)
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('pagehide', save)
-    }
-  }, [data, delay, key])
-  return [data, setData, failed] as const
-}
-
-export function useWorkspace() {
-  const [settings, setSettings, configError] = useLocal('settings', () => {
-    const values = read<Partial<Settings>>('settings', {})
-    return { ...defaults, ...values, options: { ...defaults.options, ...values.options } }
-  })
-  const [chats, setChats, saveError] = useLocal('chats', () => restore(read<Conversation[]>('chats', [])), 180)
-  const [selected, select] = useLocal<string | null>('current', () => read('current', null))
+export function useWorkspace(account: Account, initial: Snapshot) {
+  const [settings, setSettings] = useState<Settings>(() => ({
+    ...defaults, ...initial.settings, options: {...defaults.options, ...initial.settings.options},
+    endpoint: account.endpoints.find(value => value === initial.settings.endpoint) ?? account.endpoints[0],
+  }))
+  const [chats, setChats] = useState<Conversation[]>(() => restore(initial.chats))
+  const [selected, select] = useState<string | null>(initial.current)
+  const [saveError, setSaveError] = useState('')
+  const [writer] = useState(() => workspaceWriter(initial.version, setSaveError))
+  const mounted = useRef(false)
   const current = chats.find(c => c.id === selected)
   const controller = useRef<AbortController | null>(null)
   const [busyId, setBusy] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (mounted.current) writer.schedule({settings, chats, current:selected}, !!busyId)
+    mounted.current = true
+  }, [writer, settings, chats, selected, busyId])
+
+  useEffect(() => {
+    const flush = () => { void writer.flush() }
+    window.addEventListener('pagehide', flush)
+    return () => { window.removeEventListener('pagehide', flush); controller.current?.abort() }
+  }, [writer])
 
   function patch(values: Partial<Settings>) {
     setSettings(prev => ({ ...prev, ...values }))
@@ -105,7 +91,7 @@ export function useWorkspace() {
 
   return {
     settings, patch, chats, current, select, remove, rename, updateDraft, busyId,
-    stop: () => controller.current?.abort(), send, storageFull: saveError || configError,
+    stop: () => controller.current?.abort(), send, saveError, account, flush: writer.flush,
   }
 }
 

@@ -84,11 +84,9 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
     setGmailBusy(true)
     setGmailError('')
     try {
-      const next = gmail?.connected && !reauth ? await disconnectEmail() : await connectEmail()
+      if (!gmail?.connected || reauth) return await connectEmail()
+      const next = await disconnectEmail()
       setGmail(next)
-      if (reauth && next.connected && !next.can_send) {
-        setGmailError("Send permission wasn't granted. Click Disconnect, then Connect Gmail again and check 'Manage drafts and send emails' on Google's screen (also ensure gmail.compose is added under Google Cloud → Data Access).")
-      }
     } catch (e) {
       setGmailError((e as Error).message)
     } finally { setGmailBusy(false) }
@@ -108,21 +106,17 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
   return <Modal title="Settings" close={close}>
     <form onSubmit={e => {
       e.preventDefault()
-      const endpoint = draft.endpoint.trim()
-      if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?\/?$/.test(endpoint) || !validPort(endpoint)) {
-        setMessage('Enter an HTTP localhost address and valid port.')
-        setSuccess(false)
-        return
-      }
-      ws.patch({...draft, endpoint})
+      ws.patch(draft)
       refresh()
       close()
     }}>
       <label>Ollama address
-        <input type="url" required disabled={checking} value={draft.endpoint} onChange={e => {patch({endpoint:e.target.value}); setMessage('')}} />
+        <select disabled={checking} value={draft.endpoint} onChange={e => {patch({endpoint:e.target.value}); setMessage('')}}>
+          {ws.account.endpoints.map(endpoint => <option key={endpoint}>{endpoint}</option>)}
+        </select>
       </label>
       <div className="row">
-        <span className="hint">Local connections only</span>
+        <span className="hint">Runs on the Orbit server</span>
         <button type="button" className="outlined compact" disabled={checking} onClick={test}>
           {checking && <LoaderCircle className="turning" />}Test connection
         </button>
@@ -134,14 +128,14 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <Toggle label="Send with Enter" value={draft.enterSends} change={v => patch({enterSends:v})} />
       <Toggle label="Open trace when sending" value={draft.showTrace} change={v => patch({showTrace:v})} />
       <Toggle label="Let the agent find files" value={draft.fileTools} change={v => patch({fileTools:v})} />
-      <small>Search filenames in data/ and return download cards in chat.</small>
+      <small>Search files in your workspace and return download cards in chat.</small>
       <Toggle label="Let the agent access Gmail" value={draft.emailTools} change={v => patch({emailTools:v})} />
       <small>Search, summarize, and draft emails. Sending always requires UI confirmation.</small>
       <div className="row gmail-row">
         <span className="hint">
           {gmail?.connected
             ? `${gmail.email ?? 'Gmail'} · ${gmail.can_send ? 'Read & send enabled' : 'Read-only'}`
-            : gmail?.configured ? 'Gmail credentials found · Not connected' : 'Add OAuth client JSON to .local/'}
+            : gmail?.configured ? 'Gmail credentials found · Not connected' : 'Google access is not configured'}
         </span>
         <div className="gmail-actions">
           {gmail?.connected && !gmail.can_send && (
@@ -156,16 +150,11 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
         </div>
       </div>
       {gmailError && <p role="alert" className="danger">{gmailError}</p>}
-      <p>Chats, attached text and settings stay in this browser profile. Use Ctrl + Enter to send when Enter is off.</p>
+      <p>Chats and settings are saved to your account. Use Ctrl + Enter to send when Enter is off.</p>
       <div className="form-actions">
         <button type="button" className="quiet" onClick={close}>Cancel</button>
         <button type="submit" className="primary" disabled={checking}><Check />Save settings</button>
       </div>
     </form>
   </Modal>
-}
-
-function validPort(endpoint: string) {
-  try { return new URL(endpoint).port !== '0' }
-  catch { return false }
 }

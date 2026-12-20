@@ -88,6 +88,8 @@ def start() -> None:
         sys.exit("Missing project dependencies. Follow the setup instructions in README.md.")
 
     children: list[subprocess.Popen] = []
+    db_command = [PYTHON, BACKEND / "local_db.py"]
+    started_db = False
 
     def launch(name, command, cwd, **environment):
         if STOP_REQUEST.exists():
@@ -114,6 +116,9 @@ def start() -> None:
         sys.exit(f"{name} took too long to start. Check {check_url}.")
 
     try:
+        print("Checking PostgreSQL...", flush=True)
+        db_result = subprocess.run([*db_command, "start"], stdout=subprocess.PIPE, text=True, check=True)
+        started_db = db_result.stdout.strip() == "started"
         ollama = shutil.which("ollama")
         if ollama:
             launch("Ollama", [ollama, "serve"], ROOT, OLLAMA_HOST="127.0.0.1:11434")
@@ -121,7 +126,7 @@ def start() -> None:
             print("Ollama was not found. Install Ollama or connect a local instance in Settings.")
 
         launch("FastAPI", [PYTHON, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
-                          "--port", "8000"], BACKEND)
+                          "--port", "8000", "--no-access-log"], BACKEND)
         launch("Vite", [node, VITE], FRONTEND)
         if STOP_REQUEST.exists():
             return
@@ -141,6 +146,8 @@ def start() -> None:
     finally:
         for process in reversed(children):
             stop_child(process)
+        if started_db:
+            subprocess.run([*db_command, "stop"], check=True)
 
 
 def main() -> None:
@@ -152,6 +159,9 @@ def main() -> None:
         acquired = claim(lock)
         if action == "status":
             print("Orbit launcher:", "stopped" if acquired else "running")
+            if PYTHON.exists():
+                db = subprocess.run([PYTHON, BACKEND / "local_db.py", "status"], capture_output=True, text=True)
+                print("PostgreSQL:", db.stdout.strip() or "unknown")
             for name, check in CHECKS.items():
                 print(f"{name}: {'online' if up(*check) else 'offline'}")
             return

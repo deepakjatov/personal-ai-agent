@@ -28,12 +28,7 @@ export function EmailDraftCard({ draft, onChange }: Props) {
     setError('')
     setNotice('')
     try {
-      const next = await connectEmail()
-      if (next.can_send) {
-        setNotice('Send access granted. You can now save or send this email.')
-      } else {
-        setError('Gmail reconnected, but compose/send permission was not granted. Approve all requested Gmail boxes.')
-      }
+      await connectEmail()
     } catch (e) {
       setError((e as Error).message)
     } finally {

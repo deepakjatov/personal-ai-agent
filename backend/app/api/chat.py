@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.agent import run_chat
+from app.auth import require_user
 from app.api.files import Bucket
 from app.gmail import GmailService, get_gmail
 from app.providers import ChatProvider, ProviderError
@@ -28,7 +29,7 @@ async def health():
     return {"status": "ok"}
 
 
-@router.post("/models")
+@router.post("/models", dependencies=[Depends(require_user)])
 async def models(connection: Connection, provider: Provider) -> list[ModelInfo]:
     try:
         return await provider.models(connection.endpoint)
@@ -36,7 +37,7 @@ async def models(connection: Connection, provider: Provider) -> list[ModelInfo]:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-@router.post("/chat", response_class=StreamingResponse)
+@router.post("/chat", response_class=StreamingResponse, dependencies=[Depends(require_user)])
 async def chat(payload: ChatRequest, provider: Provider, bucket: Bucket, gmail: Gmail):
     async def stream():
         async for event in run_chat(payload, provider, bucket, gmail):

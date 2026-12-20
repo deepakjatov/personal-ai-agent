@@ -8,7 +8,9 @@ from pathlib import Path
 from uuid import uuid4
 
 import anyio
+from fastapi import Request
 from pydantic import BaseModel
+from app.auth import User
 
 
 class StoredFile(BaseModel):
@@ -118,8 +120,9 @@ class LocalBucket:
             scratch.unlink(missing_ok=True)
 
 
-bucket = LocalBucket(Path(__file__).resolve().parents[2] / "data")
-
-
-def get_bucket() -> LocalBucket:
-    return bucket
+def get_bucket(request: Request, user: User) -> LocalBucket:
+    base = request.app.state.config.data
+    base.mkdir(exist_ok=True, parents=True)
+    if is_link(base.lstat()) or is_link(base.parent.lstat()):
+        raise StorageError(503, "Invalid storage directory.")
+    return LocalBucket(base / str(user.organization_id))

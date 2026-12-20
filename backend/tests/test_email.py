@@ -7,6 +7,8 @@ from pathlib import Path
 import httpx
 
 from app.api import get_provider
+from app.auth import require_user
+from app.storage import get_bucket
 from app.gmail import (
     EmailActionResult,
     EmailDetail,
@@ -115,6 +117,8 @@ class EmailTests(unittest.IsolatedAsyncioTestCase):
         client = await self.enterAsyncContext(httpx.AsyncClient(transport=httpx.MockTransport(ollama)))
         provider = OllamaProvider(client)
         app.dependency_overrides[get_provider] = lambda: provider
+        app.dependency_overrides[require_user] = lambda: object()
+        app.dependency_overrides[get_bucket] = lambda: None
         app.dependency_overrides[get_gmail] = lambda: self.gmail
         self.addCleanup(app.dependency_overrides.clear)
         self.api = await self.enterAsyncContext(httpx.AsyncClient(

@@ -5,6 +5,8 @@ import html
 import json
 import re
 import threading
+from fastapi import Request
+from app.auth import User
 from email.message import EmailMessage
 from email.utils import getaddresses
 from pathlib import Path
@@ -391,7 +393,7 @@ class GmailService:
         except EmailError:
             raise
         except Exception as exc:
-            raise EmailError(502, f"Could not search Gmail: {exc}") from exc
+            raise EmailError(502, "Could not search Gmail. Check your connection and Gmail permissions.") from exc
 
     def get_message(self, message_id: str) -> EmailDetail:
         if not MESSAGE_ID_RE.fullmatch(message_id):
@@ -413,7 +415,7 @@ class GmailService:
         except EmailError:
             raise
         except Exception as exc:
-            raise EmailError(502, f"Could not read that email: {exc}") from exc
+            raise EmailError(502, "Could not read that email. Check your Gmail connection.") from exc
 
     def create_draft(self, to: str, subject: str, body: str) -> EmailActionResult:
         raw = _encode_mime(to, subject, body)
@@ -428,7 +430,7 @@ class GmailService:
         except EmailError:
             raise
         except Exception as exc:
-            raise EmailError(502, f"Could not save Gmail draft: {exc}") from exc
+            raise EmailError(502, "Could not save that draft. Check your Gmail connection.") from exc
 
     def send_message(self, to: str, subject: str, body: str, draft_id: str | None = None) -> EmailActionResult:
         raw = _encode_mime(to, subject, body)
@@ -455,16 +457,14 @@ class GmailService:
         except EmailError:
             raise
         except Exception as exc:
-            raise EmailError(502, f"Could not send email: {exc}") from exc
+            raise EmailError(502, "Email delivery could not be confirmed. Check Gmail before retrying.") from exc
 
 
-gmail = GmailService()
-
-
-def get_gmail() -> GmailService:
-    return gmail
+def get_gmail(request: Request, user: User) -> GmailService:
+    from app.account_gmail import AccountGmail
+    return AccountGmail(request.app.state.db, request.app.state.config, user)
 
 
 if __name__ == "__main__":
-    result = gmail.connect()
+    result = GmailService().connect()
     print(f"Connected Gmail: {result.email} (can_send={result.can_send})")

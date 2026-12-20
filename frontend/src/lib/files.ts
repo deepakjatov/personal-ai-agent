@@ -1,9 +1,10 @@
+import { apiFetch } from './session'
 import type { Attachment, StoredFile } from './types'
 
 export interface Library { files: StoredFile[]; max_bytes: number }
 
 async function request(url: string, options?: RequestInit) {
-  const response = await fetch(url, { cache: 'no-store', ...options })
+  const response = await apiFetch(url, { cache: 'no-store', ...options })
   if (!response.ok) {
     const payload = await response.json().catch(() => null)
     throw new Error(typeof payload?.detail === 'string' ? payload.detail : 'File service unavailable. Check the backend.')

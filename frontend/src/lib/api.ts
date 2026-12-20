@@ -1,9 +1,10 @@
+import { apiFetch } from './session'
 import type { EmailActionResult, EmailDetail, EmailStatus, Model, Settings, StreamEvent } from './types'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch('/api/' + path, init)
+    response = await apiFetch('/api/' + path, init)
   } catch {
     throw new Error('FastAPI is unreachable. Check that the backend is running.')
   }
@@ -18,7 +19,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 async function post(path: string, payload: unknown, signal?: AbortSignal) {
   let response: Response
   try {
-    response = await fetch('/api/' + path, {
+    response = await apiFetch('/api/' + path, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal,
     })
   } catch {
@@ -76,7 +77,10 @@ export async function chat(
 }
 
 export const emailStatus = () => requestJson<EmailStatus>('email/status')
-export const connectEmail = () => requestJson<EmailStatus>('email/connect', { method: 'POST' })
+export async function connectEmail(): Promise<void> {
+  const {authorization_url} = await requestJson<{authorization_url: string}>('email/connect', {method:'POST'})
+  window.location.assign(authorization_url)
+}
 export const disconnectEmail = () => requestJson<EmailStatus>('email/disconnect', { method: 'POST' })
 export const readEmail = (id: string) => requestJson<EmailDetail>('email/messages/' + encodeURIComponent(id))
 export const summarizeEmail = (id: string, settings: Pick<Settings, 'endpoint' | 'model' | 'options'>) =>

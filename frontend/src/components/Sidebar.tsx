@@ -1,5 +1,6 @@
 import { PanelLeftClose, Search, SquarePen, MessageSquare, Ellipsis, BookOpen, History,
   Pencil, Trash2, X, ChevronsUpDown, Settings, Folder } from 'lucide-react'
+import { AccountMenu } from './AccountMenu'
 import { useState } from 'react'
 import type { Connection } from '../hooks/useModels'
 import type { Workspace } from '../hooks/useWorkspace'
@@ -56,9 +57,10 @@ export function Sidebar({ws, connection, navigate, modal, hide, visible}: Props)
         <span>Ollama<small><i className={'dot ' + status.toLowerCase()} />{status}</small></span>
         <ChevronsUpDown />
       </button>
+      <AccountMenu ws={ws} />
     </aside>
     {editing && <Modal title={confirm ? 'Delete chat?' : 'Chat options'} close={close}>
-      {confirm ? <><p>Remove “{editing.title}” and its run history from this device?</p>
+      {confirm ? <><p>Remove “{editing.title}” and its run history from this workspace?</p>
         <div className="form-actions">
           <button className="outlined" onClick={close}>Cancel</button>
           <button className="primary" onClick={() => {ws.remove(editing.id); close()}}><Trash2 />Delete chat</button>

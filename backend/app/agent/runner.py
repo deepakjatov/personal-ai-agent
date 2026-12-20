@@ -5,6 +5,8 @@ from dataclasses import asdict
 from time import perf_counter
 from uuid import uuid4
 
+from starlette.concurrency import run_in_threadpool
+
 from app.gmail import GmailService
 from app.providers import ChatProvider, ProviderError, ToolCall, Usage
 from app.schemas import ChatRequest, Message
@@ -36,7 +38,7 @@ async def run_chat(
         usage = Usage(None, None, None, "tool")
         if not direct:
             yield {"type": "generating", "elapsed_ms": elapsed()}
-            tool_schemas = registry.schemas(request, context)
+            tool_schemas = await run_in_threadpool(registry.schemas, request, context)
             call_request = request
             if any(schema.get("function", {}).get("name") == "draft_email" for schema in tool_schemas):
                 recent = " ".join(m.content for m in request.messages[-4:]).lower()

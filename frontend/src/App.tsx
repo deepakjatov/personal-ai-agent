@@ -15,8 +15,10 @@ import { chooseModel } from './lib/chat'
 import { prompts } from './lib/prompts'
 import type { Attachment, Dialog, Panel } from './lib/types'
 
-export default function App() {
-  const ws = useWorkspace()
+import type { Account, Snapshot } from './lib/session'
+
+export default function App({account, initial}: {account: Account; initial: Snapshot}) {
+  const ws = useWorkspace(account, initial)
   const {settings, current, select} = ws
   const connection = useModels(settings.endpoint)
   const model = chooseModel(connection.models, settings.model)
@@ -84,7 +86,7 @@ export default function App() {
       <Header model={model} connection={connection} choose={model => ws.patch({model})}
         panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => setDialog('settings')}
         collapsed={collapsed} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
-      {ws.storageFull && <div role="alert" className="notice">Browser storage unavailable or full. New changes may be lost on reload.</div>}
+      {ws.saveError && <div role="alert" className="notice">{ws.saveError}<button onClick={() => void ws.flush()}>Retry</button></div>}
       {current ? <>
         <Messages key={current.id} turns={current.turns} canRetry={!ws.busyId && !!model}
           settings={{ endpoint: settings.endpoint, model, options: settings.options }}
@@ -103,7 +105,7 @@ export default function App() {
           </div>
         </div>
       </div>}
-      <footer><LockKeyhole />Chats are stored locally on this device</footer>
+      <footer><LockKeyhole />Private chat history · {account.organization.name}</footer>
     </main>
     {panel && <button aria-label="Close side panel" className="overlay panel-overlay" onClick={() => setPanel(null)} />}
     {panel === 'config' && <Controls ws={ws} close={() => setPanel(null)} expand={() => setDialog('system')} />}

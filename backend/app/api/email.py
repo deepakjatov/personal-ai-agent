@@ -2,7 +2,9 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from app.auth import User
+from app.api.google import begin
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
@@ -35,11 +37,8 @@ async def status(service: Gmail) -> EmailStatus:
 
 
 @router.post("/connect")
-async def connect(service: Gmail) -> EmailStatus:
-    try:
-        return await run_in_threadpool(service.connect)
-    except EmailError as exc:
-        raise HTTPException(exc.status, exc.detail) from exc
+def connect(request: Request, user: User):
+    return begin(request, user)
 
 
 @router.post("/disconnect")

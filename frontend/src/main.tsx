@@ -4,6 +4,7 @@ import './styles/base.css'
 import './styles/chat.css'
 import './styles/panels.css'
 import './styles/files.css'
-import App from './App'
+import './styles/auth.css'
+import { Authentication } from './components/Authentication'
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<Authentication />)

@@ -101,7 +101,7 @@ export function Files({close, attach, enabled}: {
       {!!errors.length && <div role="alert">{errors.map((e,i) => <small key={i} className="danger">{e}</small>)}</div>}
     </div>
     <div className="row file-heading">
-      <span><FolderOpen />data/</span>
+      <span><FolderOpen />Workspace files</span>
       <small>{all.length} {all.length === 1 ? 'file' : 'files'} · {formatBytes(all.reduce((n,f) => n + f.size, 0))}</small>
       <IconButton icon={RefreshCw} label="Refresh files" disabled={!!busy} onClick={() => void reload()} />
     </div>
@@ -109,7 +109,7 @@ export function Files({close, attach, enabled}: {
       value={filter} onChange={e => setFilter(e.target.value)} /></div>}
     <div className="file-list">
       {shown.map(f => <FileCard key={f.name} file={f} attach={useText} />)}
-      {!shown.length && !busy && library && <p>{all.length ? 'No matching files.' : 'Your data folder is empty.'}</p>}
+      {!shown.length && !busy && library && <p>{all.length ? 'No matching files.' : 'Your workspace has no files yet.'}</p>}
     </div>
     <div className="file-help">
       {enabled ? <>Ask for a file by name in chat, or type <code>/files</code> to list uploads.</> :

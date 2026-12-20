@@ -5,6 +5,8 @@ __pycache__/
 .ruff_cache/
 .env
 .env.local
+client_secret_*.json
+gmail_token.json
 node_modules/
 dist/
 *.tsbuildinfo

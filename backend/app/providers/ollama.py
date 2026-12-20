@@ -24,8 +24,9 @@ def provider_errors():
 
 
 class OllamaProvider:
-    def __init__(self, client: httpx.AsyncClient):
+    def __init__(self, client: httpx.AsyncClient, endpoints: tuple[str, ...] = ("http://127.0.0.1:11434",)):
         self.client = client
+        self.endpoints = endpoints
         self._capabilities: dict[tuple[str, str], list[str]] = {}
         self._tool_models: set[tuple[str, str]] = set()
         self._limit = asyncio.Semaphore(4)
@@ -50,6 +51,8 @@ class OllamaProvider:
             return "completion" in caps
 
     async def models(self, endpoint: str) -> list[ModelInfo]:
+        if endpoint not in self.endpoints:
+            raise ProviderError("Choose an Ollama address enabled by the server administrator.")
         with provider_errors():
             response = await self.client.get(f"{endpoint}/api/tags", timeout=6)
             response.raise_for_status()
@@ -66,6 +69,8 @@ class OllamaProvider:
             ]
 
     async def generate(self, request: ChatRequest, tools: list[dict]) -> AsyncIterator[str | Usage | ToolCall]:
+        if request.endpoint not in self.endpoints:
+            raise ProviderError("Choose an Ollama address enabled by the server administrator.")
         messages = [message.model_dump() for message in request.messages]
         if request.system.strip():
             messages.insert(0, {"role": "system", "content": request.system})
