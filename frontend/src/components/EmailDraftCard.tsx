@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, LoaderCircle, Mail, Send, ShieldCheck, Trash2 } from 'lucide-react'
-import { connectEmail, saveEmailDraft, sendEmail } from '../lib/api'
+import { connect } from '../lib/integrations'
+import { saveEmailDraft, sendEmail } from '../lib/api'
 import type { EmailDraft } from '../lib/types'
 
 interface Props {
@@ -28,7 +29,7 @@ export function EmailDraftCard({ draft, onChange }: Props) {
     setError('')
     setNotice('')
     try {
-      await connectEmail()
+      await connect('email')
     } catch (e) {
       setError((e as Error).message)
     } finally {

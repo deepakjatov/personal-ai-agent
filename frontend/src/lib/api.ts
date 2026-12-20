@@ -1,5 +1,5 @@
 import { apiFetch } from './session'
-import type { EmailActionResult, EmailDetail, EmailStatus, Model, Settings, StreamEvent } from './types'
+import type { EmailActionResult, EmailDetail, Model, Settings, StreamEvent } from './types'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -76,12 +76,6 @@ export async function chat(
   throw new Error('The response stream ended early. Please retry.')
 }
 
-export const emailStatus = () => requestJson<EmailStatus>('email/status')
-export async function connectEmail(): Promise<void> {
-  const {authorization_url} = await requestJson<{authorization_url: string}>('email/connect', {method:'POST'})
-  window.location.assign(authorization_url)
-}
-export const disconnectEmail = () => requestJson<EmailStatus>('email/disconnect', { method: 'POST' })
 export const readEmail = (id: string) => requestJson<EmailDetail>('email/messages/' + encodeURIComponent(id))
 export const summarizeEmail = (id: string, settings: Pick<Settings, 'endpoint' | 'model' | 'options'>) =>
   requestJson<{ summary: string }>('email/messages/' + encodeURIComponent(id) + '/summarize', {

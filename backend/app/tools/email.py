@@ -225,7 +225,7 @@ async def _run_search(context: ToolContext, arguments: dict) -> ToolOutput:
     if context.gmail is None or not await run_in_threadpool(context.gmail.is_connected):
         return ToolOutput(
             fields={"emails": [], "total": 0},
-            reply="Gmail is not connected yet. Open **Settings → Connect Gmail** to authorize access.",
+            reply="Gmail is not connected yet. Open **Integrations → Gmail → Connect** to authorize access.",
         )
     try:
         emails, total = await run_in_threadpool(
@@ -243,7 +243,7 @@ async def _run_summarize(context: ToolContext, arguments: dict) -> ToolOutput:
     if context.gmail is None or not await run_in_threadpool(context.gmail.is_connected):
         return ToolOutput(
             fields={"emails": [], "total": 0},
-            reply="Gmail is not connected yet. Open **Settings → Connect Gmail** to authorize access.",
+            reply="Gmail is not connected yet. Open **Integrations → Gmail → Connect** to authorize access.",
         )
     try:
         emails, total = await run_in_threadpool(
@@ -288,7 +288,7 @@ async def _run_draft(context: ToolContext, arguments: dict) -> ToolOutput:
     note = (
         "Review and edit the draft below. Nothing has been sent — click **Save Draft** or **Send Email** to confirm."
         if can_send
-        else "Draft ready below. Nothing has been sent. Open **Settings → Grant send access** when you’re ready to save or send it via Gmail."
+        else "Draft ready below. Nothing has been sent. Open **Integrations → Gmail → Grant send access** when you’re ready to save or send it via Gmail."
     )
     draft = {
         "to": arguments["to"],

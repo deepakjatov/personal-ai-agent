@@ -1,0 +1,45 @@
+dialog.integrations { width: min(690px, 94vw); }
+.integrations .dialog-inner { padding: 20px 26px 12px; }
+.integrations .dialog-inner header { margin-bottom: 4px; }
+.integrations h2 { font-size: 21px; letter-spacing: -.035em; }
+.integrations .dialog-inner header + p { margin: 2px 0 8px; font-size: 14px; }
+.integration-row, .drive-file {
+  display: flex; align-items: center; gap: 14px; padding: 22px 0;
+}
+.integration-row + .integration-row, .integration-controls { border-top: 1px solid var(--line-strong); }
+.integration-logo {
+  display: grid; place-items: center; background: #fff; width: 46px; height: 46px;
+  border-radius: 16px; flex: none; box-shadow: 0 0 0 1px #1212120d;
+}
+.integration-logo svg { width: 30px; height: 30px; }
+.integration-label, .drive-file > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.integration-label strong { font-size: 16px; font-weight: 600; }
+.integration-label small { font-size: 13px; margin-top: 3px; }
+.integration-actions, .integration-controls { display: flex; align-items: center; gap: 10px; }
+.integration-actions button { font-weight: 600; min-height: 39px; min-width: 87px; color: var(--fg); }
+.connection-status {
+  color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent);
+  padding: 4px 11px; border-radius: 24px; font-size: 12px; font-weight: 600;
+}
+.integration-back { margin-top: 4px; padding: 0 7px 0 0; color: var(--sub); }
+.integration-controls { margin: 18px 0 10px; padding-top: 18px; justify-content: space-between; flex-wrap: wrap; }
+.integrations .dialog-inner > small { margin-bottom: 10px; }
+.integration-row + .drive-files, .integration-row + p { border-top: 1px solid var(--line); }
+.integrations .integration-row + p { margin-top: 0; padding-top: 14px; }
+.drive-list { max-height: 34dvh; overflow: auto; }
+.drive-file { border-bottom: 1px solid var(--line); padding: 12px 2px; gap: 6px; }
+.drive-file a { display: grid; place-items: center; border-radius: 8px; }
+.drive-file a:hover { color: var(--fg); background: var(--hover); }
+.manage-integrations { margin: 16px 0 0; }
+@media (max-width: 550px) {
+  .integrations .dialog-inner { padding: 16px 18px 8px; }
+  .integration-row { gap: 10px; padding: 17px 0; flex-wrap: wrap; }
+  .integration-logo { width: 39px; height: 39px; border-radius: 13px; }
+  .integration-logo svg { width: 25px; height: 25px; }
+  .integration-label { flex-basis: calc(100% - 55px); }
+  .integration-actions { margin-left: 49px; flex-wrap: wrap; }
+}
+@media (max-height: 660px) {
+  .sidebar { overflow: auto; }
+  .sidebar .recents { min-height: 100px; }
+}

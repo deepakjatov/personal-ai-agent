@@ -82,14 +82,6 @@ export interface EmailDetail extends EmailSummary {
   truncated: boolean
 }
 
-export interface EmailStatus {
-  configured: boolean
-  connected: boolean
-  can_send?: boolean
-  email: string | null
-  credentials_file: string | null
-}
-
 export interface EmailSearch {
   query: string
   direct: boolean
@@ -153,4 +145,4 @@ export interface Turn {
 
 export interface Conversation { id: string; title: string; turns: Turn[] }
 export type Panel = 'config' | 'trace' | null
-export type Dialog = 'settings' | 'search' | 'history' | 'prompts' | 'system' | 'files' | null
+export type Dialog = 'integrations' | 'settings' | 'search' | 'history' | 'prompts' | 'system' | 'files' | null

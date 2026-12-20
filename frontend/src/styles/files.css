@@ -51,8 +51,6 @@ dialog.files-modal { width: min(540px, 94vw); }
   border-radius: 10px; background: color-mix(in srgb,var(--accent) 7%,var(--rail));
 }
 .email-summary-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
-.gmail-row { flex-wrap: wrap; gap: 8px; }
-.gmail-actions { display: flex; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
 .draft-card {
   border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface);
   padding: 14px; display: grid; gap: 10px;

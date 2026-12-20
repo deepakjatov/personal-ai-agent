@@ -38,7 +38,7 @@ async def status(service: Gmail) -> EmailStatus:
 
 @router.post("/connect")
 def connect(request: Request, user: User):
-    return begin(request, user)
+    return begin(request, user, "gmail")
 
 
 @router.post("/disconnect")

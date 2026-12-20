@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
-import { ArrowUpRight, Check, LoaderCircle, Search, MessageSquare, Activity } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowUpRight, Check, LoaderCircle, Plug, Search, MessageSquare, Activity } from 'lucide-react'
 import type { Workspace } from '../hooks/useWorkspace'
-import { defaults, type Dialog, type EmailStatus, type Settings } from '../lib/types'
+import { defaults, type Dialog, type Settings } from '../lib/types'
 import { duration } from '../lib/chat'
-import { connectEmail, disconnectEmail, emailStatus, listModels } from '../lib/api'
+import { Integrations } from './Integrations'
+import { listModels } from '../lib/api'
 import { prompts } from '../lib/prompts'
 import { Modal, Toggle } from './Ui'
 
@@ -71,26 +72,9 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
   const [success, setSuccess] = useState(false)
-  const [gmail, setGmail] = useState<EmailStatus | null>(null)
-  const [gmailBusy, setGmailBusy] = useState(false)
-  const [gmailError, setGmailError] = useState('')
+  const [integrations, showIntegrations] = useState(false)
   const patch = (values: Partial<Settings>) => setDraft(prev => ({...prev, ...values}))
-  useEffect(() => {
-    let active = true
-    emailStatus().then(data => { if (active) setGmail(data) }).catch(() => { if (active) setGmail(null) })
-    return () => { active = false }
-  }, [])
-  async function toggleGmail(reauth = false) {
-    setGmailBusy(true)
-    setGmailError('')
-    try {
-      if (!gmail?.connected || reauth) return await connectEmail()
-      const next = await disconnectEmail()
-      setGmail(next)
-    } catch (e) {
-      setGmailError((e as Error).message)
-    } finally { setGmailBusy(false) }
-  }
+  if (integrations) return <Integrations ws={ws} close={() => showIntegrations(false)} />
   async function test() {
     setChecking(true)
     setMessage('')
@@ -131,25 +115,9 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <small>Search files in your workspace and return download cards in chat.</small>
       <Toggle label="Let the agent access Gmail" value={draft.emailTools} change={v => patch({emailTools:v})} />
       <small>Search, summarize, and draft emails. Sending always requires UI confirmation.</small>
-      <div className="row gmail-row">
-        <span className="hint">
-          {gmail?.connected
-            ? `${gmail.email ?? 'Gmail'} · ${gmail.can_send ? 'Read & send enabled' : 'Read-only'}`
-            : gmail?.configured ? 'Gmail credentials found · Not connected' : 'Google access is not configured'}
-        </span>
-        <div className="gmail-actions">
-          {gmail?.connected && !gmail.can_send && (
-            <button type="button" className="primary compact" disabled={gmailBusy} onClick={() => toggleGmail(true)}>
-              {gmailBusy && <LoaderCircle className="turning" />}Grant send access
-            </button>
-          )}
-          <button type="button" className="outlined compact" disabled={gmailBusy || (!gmail?.connected && !gmail?.configured)} onClick={() => toggleGmail(false)}>
-            {gmailBusy && <LoaderCircle className="turning" />}
-            {gmail?.connected ? 'Disconnect' : 'Connect Gmail'}
-          </button>
-        </div>
-      </div>
-      {gmailError && <p role="alert" className="danger">{gmailError}</p>}
+      <button type="button" className="outlined manage-integrations" onClick={() => showIntegrations(true)}>
+        <Plug />Manage integrations
+      </button>
       <p>Chats and settings are saved to your account. Use Ctrl + Enter to send when Enter is off.</p>
       <div className="form-actions">
         <button type="button" className="quiet" onClick={close}>Cancel</button>

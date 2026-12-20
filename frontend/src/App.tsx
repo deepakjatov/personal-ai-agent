@@ -8,6 +8,7 @@ import { Messages } from './components/Messages'
 import { Orb } from './components/Orb'
 import { Trace } from './components/Trace'
 import { Dialogs } from './components/Dialogs'
+import { Integrations } from './components/Integrations'
 import { Files } from './components/Files'
 import { useWorkspace } from './hooks/useWorkspace'
 import { useModels } from './hooks/useModels'
@@ -17,12 +18,13 @@ import type { Attachment, Dialog, Panel } from './lib/types'
 
 import type { Account, Snapshot } from './lib/session'
 
-export default function App({account, initial}: {account: Account; initial: Snapshot}) {
+export default function App({account, initial, integrationNotice}: {account: Account; initial: Snapshot; integrationNotice?: string}) {
   const ws = useWorkspace(account, initial)
   const {settings, current, select} = ws
   const connection = useModels(settings.endpoint)
   const model = chooseModel(connection.models, settings.model)
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [dialog, setDialog] = useState<Dialog>(integrationNotice !== undefined ? 'integrations' : null)
+  const [notice, setNotice] = useState(integrationNotice)
   const [panel, setPanel] = useState<Panel>(null)
   const [traceId, setTraceId] = useState<string>()
   const [draft, setDraft] = useState('')
@@ -110,7 +112,10 @@ export default function App({account, initial}: {account: Account; initial: Snap
     {panel && <button aria-label="Close side panel" className="overlay panel-overlay" onClick={() => setPanel(null)} />}
     {panel === 'config' && <Controls ws={ws} close={() => setPanel(null)} expand={() => setDialog('system')} />}
     {panel === 'trace' && <Trace turns={current?.turns ?? []} selected={traceId} select={setTraceId} close={() => setPanel(null)} />}
-    {dialog === 'files' ? <Files close={() => setDialog(null)} enabled={settings.fileTools}
+    {dialog === 'integrations' ? <Integrations ws={ws} notice={notice} close={() => {
+      setNotice(undefined)
+      setDialog(null)
+    }} /> : dialog === 'files' ? <Files close={() => setDialog(null)} enabled={settings.fileTools}
       attach={file => {
         setAttachment(file)
         setDialog(null)

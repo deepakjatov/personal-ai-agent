@@ -22,6 +22,7 @@ from app.api.google import TOKEN, exchange
 from app.auth import set_cookie
 from app.database import Config, database, migrate
 from app.gmail import SCOPES
+from app.google_grants import DRIVE_SCOPE
 from app.main import create_app
 
 
@@ -39,7 +40,7 @@ class GoogleProtocol(unittest.TestCase):
                                       "id_token": "sample", "expires_in": 3600}).encode()
         with patch("requests.Session.send", return_value=google) as send, \
                 patch("app.api.google.id_token.verify_oauth2_token", return_value={"sub": "1"}) as verify:
-            exchange(config, "code", "pkce-verifier", False)
+            exchange(config, "code", "pkce-verifier", None)
         request = send.call_args.args[0]
         self.assertEqual(request.url, TOKEN)
         self.assertEqual(request.method, "POST")
@@ -81,9 +82,9 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
             transport=httpx.ASGITransport(app=self.app), base_url=self.config.origin,
             headers={"Origin": self.config.origin}))
 
-    async def start(self, client, mail=False):
-        if mail:
-            url = (await client.post("/api/email/connect")).json()["authorization_url"]
+    async def start(self, client, service=None):
+        if service:
+            url = (await client.post(f"/api/{service}/connect")).json()["authorization_url"]
         else:
             resp = await client.get("/api/auth/google/login")
             self.assertEqual(resp.status_code, 302)
@@ -92,7 +93,8 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
         query = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
         self.assertEqual(query["redirect_uri"], self.config.callback)
         self.assertEqual(query["code_challenge_method"], "S256")
-        self.assertEqual(set(query["scope"].split()), {"openid", "email", "profile"} | (set(SCOPES) if mail else set()))
+        extra = {"email": set(SCOPES), "drive": {DRIVE_SCOPE}, None: set()}
+        self.assertEqual(set(query["scope"].split()), {"openid", "email", "profile"} | extra[service])
         return query
 
     async def finish(self, client, query, sub="alice", **overrides):
@@ -125,9 +127,9 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
         return await self.account(client)
 
     async def test_access_and_one_time_flow(self):
-        for path in ["files", "email/status", "workspace", "files/download?name=sample.txt"]:
+        for path in ["files", "drive/status", "drive/files", "email/status", "workspace", "files/download?name=sample.txt"]:
             self.assertEqual((await self.a.get("/api/" + path)).status_code, 401)
-        for path in ["models", "chat", "email/connect", "email/send"]:
+        for path in ["models", "chat", "drive/connect", "drive/disconnect", "email/connect", "email/send"]:
             self.assertEqual((await self.a.post("/api/" + path, json={})).status_code, 401)
         q = await self.start(self.a)
         self.assertIn("invalid_state", (await self.finish(self.b, q)).headers["location"])
@@ -192,14 +194,80 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
         await self.login(self.b, "bob")
         status = "/api/email/status"
         self.assertFalse((await self.a.get(status)).json()["connected"])
-        wrong = await self.finish(self.a, await self.start(self.a, True), "bob")
+        wrong = await self.finish(self.a, await self.start(self.a, "email"), "bob")
         self.assertIn("different_account", wrong.headers["location"])
-        grant = await self.finish(self.a, await self.start(self.a, True))
+        grant = await self.finish(self.a, await self.start(self.a, "email"))
         self.assertIn("gmail=connected", grant.headers["location"])
         self.assertTrue((await self.a.get(status)).json()["can_send"])
         self.assertFalse((await self.b.get(status)).json()["connected"])
         with self.db.connect() as conn:
-            stored = conn.scalar(text("SELECT encrypted_token FROM gmail_grants"))
+            stored = conn.scalar(text("SELECT encrypted_token FROM google_grants WHERE service='gmail'"))
             self.assertNotIn(b"secret-refresh-token", stored)
         self.assertEqual((await self.a.post("/api/email/disconnect")).status_code, 200)
         self.assertFalse((await self.a.get(status)).json()["connected"])
+
+    async def test_independent_drive_permissions(self):
+        account = await self.login(self.a, "alice")
+        await self.login(self.b, "bob")
+        status = "/api/drive/status"
+        self.assertFalse((await self.a.get(status)).json()["connected"])
+        self.assertEqual((await self.a.get("/api/drive/files")).status_code, 403)
+        wrong = await self.finish(self.a, await self.start(self.a, "drive"), "bob")
+        self.assertIn("different_account", wrong.headers["location"])
+        denied = await self.start(self.a, "drive")
+        denied["scope"] = "openid email profile " + " ".join(SCOPES)
+        failure = await self.finish(self.a, denied)
+        self.assertIn("drive_failed", failure.headers["location"])
+        self.assertFalse((await self.a.get(status)).json()["connected"])
+        result = await self.finish(self.a, await self.start(self.a, "drive"))
+        self.assertIn("drive=connected", result.headers["location"])
+        self.assertTrue((await self.a.get(status)).json()["connected"])
+        self.assertFalse((await self.b.get(status)).json()["connected"])
+        self.assertFalse((await self.a.get("/api/email/status")).json()["connected"])
+        await self.finish(self.a, await self.start(self.a, "email"))
+        self.assertTrue((await self.a.get("/api/email/status")).json()["connected"])
+        with self.db.connect() as conn:
+            rows = conn.execute(text("SELECT service,encrypted_token FROM google_grants")).all()
+            self.assertEqual({row.service for row in rows}, {"drive", "gmail"})
+            for row in rows:
+                self.assertNotIn(b"secret-refresh-token", row.encrypted_token)
+        await self.a.post("/api/email/disconnect")
+        self.assertTrue((await self.a.get(status)).json()["connected"])
+        await self.finish(self.a, await self.start(self.a, "email"))
+        await self.a.post("/api/drive/disconnect")
+        self.assertFalse((await self.a.get(status)).json()["connected"])
+        self.assertTrue((await self.a.get("/api/email/status")).json()["connected"])
+        self.assertEqual((await self.account(self.a))["session"], account["session"])
+
+    async def test_drive_files_are_bound_to_user_and_workspace(self):
+        account = await self.login(self.a, "alice")
+        await self.finish(self.a, await self.start(self.a, "drive"))
+        url = "/api/drive/files"
+        upload = {"headers": {"content-type": "application/octet-stream"}, "content": b"hello"}
+        tags = {"orbitUser": account["user"]["id"], "orbitWorkspace": account["organization"]["id"]}
+        item = {"id":"abc", "name":"report.txt", "appProperties":tags,
+                "mimeType":"application/octet-stream", "version":"1", "size":"5"}
+        with patch("app.api.drive.build") as build:
+            files = build.return_value.__enter__.return_value.files.return_value
+            files.create.return_value.execute.return_value = item
+            files.update.return_value.execute.return_value = {**item, "version":"2"}
+            files.list.return_value.execute.return_value = {"files":[item]}
+            files.get.return_value.execute.return_value = item
+            self.assertEqual((await self.a.post(url + "?name=report.txt", **upload)).status_code, 201)
+            self.assertEqual(files.create.call_args.kwargs["body"]["appProperties"], tags)
+            self.assertEqual((await self.a.get(url)).json()["files"][0]["id"], "abc")
+            for value in tags.values():
+                self.assertIn(value, files.list.call_args.kwargs["q"])
+            self.assertEqual((await self.a.put(url + "/abc?version=0", **upload)).status_code, 409)
+            files.update.assert_not_called()
+            updated = await self.a.put(url + "/abc?version=1", **upload)
+            self.assertEqual(updated.json()["version"], "2")
+            with patch("app.api.drive.MediaIoBaseDownload") as reader:
+                reader.return_value.next_chunk.side_effect = lambda: (reader.call_args.args[0].write(b"hello"), True)
+                self.assertEqual((await self.a.get(url + "/abc")).content, b"hello")
+            for key in tags:
+                files.get.return_value.execute.return_value = {**item, "appProperties":{**tags, key:str(uuid4())}}
+                self.assertEqual((await self.a.get(url + "/abc")).status_code, 404)
+                self.assertEqual((await self.a.put(url + "/abc?version=1", **upload)).status_code, 404)
+            self.assertEqual(files.update.call_count, 1)
+            self.assertEqual(files.get_media.call_count, 1)

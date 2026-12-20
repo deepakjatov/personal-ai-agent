@@ -1,4 +1,4 @@
-import { PanelLeftClose, Search, SquarePen, MessageSquare, Ellipsis, BookOpen, History,
+import { PanelLeftClose, Plug, Search, SquarePen, MessageSquare, Ellipsis, BookOpen, History,
   Pencil, Trash2, X, ChevronsUpDown, Settings, Folder } from 'lucide-react'
 import { AccountMenu } from './AccountMenu'
 import { useState } from 'react'
@@ -51,6 +51,7 @@ export function Sidebar({ws, connection, navigate, modal, hide, visible}: Props)
           </div>)}
         </div>
       </div>
+      <button className="nav-btn" onClick={() => modal('integrations')}><Plug />Integrations</button>
       <button className="nav-btn" onClick={() => modal('settings')}><Settings />Settings</button>
       <button className="server" onClick={() => modal('settings')} title="Ollama connection settings">
         <span className="server-logo"><Llama /></span>

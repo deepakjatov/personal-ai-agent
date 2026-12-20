@@ -73,6 +73,7 @@ class EmailStatus(BaseModel):
     configured: bool
     connected: bool
     can_send: bool = False
+    reconnect: bool = False
     email: str | None = None
     credentials_file: str | None = None
 
@@ -257,11 +258,11 @@ class GmailService:
 
         creds = self._load_credentials()
         if creds is None:
-            raise EmailError(401, "Gmail is not connected yet. Open Settings → Connect Gmail.")
+            raise EmailError(401, "Gmail is not connected yet. Open Integrations → Gmail → Connect.")
         if require_compose and not _has_compose_scope(creds):
             raise EmailError(
                 403,
-                "Send/draft permission is not granted yet. Open Settings → Grant send access to approve it.",
+                "Send/draft permission is not granted yet. Open Integrations → Gmail → Grant send access to approve it.",
             )
         return build("gmail", "v1", credentials=creds, cache_discovery=False)
 
