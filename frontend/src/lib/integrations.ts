@@ -5,6 +5,7 @@ export interface IntegrationStatus {
   configured: boolean
   connected: boolean
   can_send?: boolean
+  can_read_all?: boolean
   reconnect?: boolean
 }
 
@@ -12,8 +13,9 @@ export function status(service: Service) {
   return json<IntegrationStatus>(service + '/status')
 }
 
-export async function connect(service: Service) {
-  const result = await json<{authorization_url: string}>(service + '/connect', {method:'POST'})
+export async function connect(service: Service, options?: { fullRead?: boolean }) {
+  const query = service === 'drive' && options?.fullRead ? '?full_read=true' : ''
+  const result = await json<{authorization_url: string}>(service + '/connect' + query, {method:'POST'})
   window.location.assign(result.authorization_url)
 }
 
@@ -26,7 +28,8 @@ export interface DriveFile {
   name: string
   version: string
   modifiedTime: string
-  size: string
+  size?: string
+  mimeType?: string
 }
 
 export function driveFiles(page?: string) {

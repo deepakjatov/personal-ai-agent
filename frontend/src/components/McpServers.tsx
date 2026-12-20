@@ -1,5 +1,23 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  BookOpen,
+  Calendar,
+  CheckSquare,
+  FileText,
+  FolderKanban,
+  GitBranch,
+  Hash,
+  Layers,
+  LoaderCircle,
+  MessageCircle,
+  PenTool,
+  Plus,
+  Presentation,
+  RefreshCw,
+  Table2,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
 import {
   addMcpServer,
   listMcpServers,
@@ -8,7 +26,31 @@ import {
   updateMcpServer,
   type McpServer,
 } from '../lib/integrations'
+import { MCP_PRESETS, type McpCategory, type McpPreset } from '../lib/mcpCatalog'
+import { DriveMark, GmailMark } from './GoogleIcons'
 import { IconButton, Toggle } from './Ui'
+
+const presetIcons: Record<string, LucideIcon> = {
+  docs: FileText,
+  sheets: Table2,
+  calendar: Calendar,
+  slides: Presentation,
+  tasks: CheckSquare,
+  chat: MessageCircle,
+  github: GitBranch,
+  notion: BookOpen,
+  slack: Hash,
+  linear: FolderKanban,
+  figma: PenTool,
+  atlassian: Layers,
+}
+
+function PresetIcon({ id }: { id: string }) {
+  if (id === 'drive') return <DriveMark />
+  if (id === 'gmail') return <GmailMark />
+  const Icon = presetIcons[id] ?? Layers
+  return <Icon />
+}
 
 export function McpServers() {
   const [servers, setServers] = useState<McpServer[]>([])
@@ -16,10 +58,14 @@ export function McpServers() {
   const [busyId, setBusyId] = useState<string>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [category, setCategory] = useState<'all' | McpCategory>('all')
   const [adding, setAdding] = useState(false)
+  const [selectedPreset, setSelectedPreset] = useState<McpPreset | null>(null)
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [token, setToken] = useState('')
+  const tokenInput = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   async function load() {
     setLoading(true)
@@ -32,6 +78,30 @@ export function McpServers() {
   }
 
   useEffect(() => { void load() }, [])
+
+  function pickPreset(preset: McpPreset) {
+    setSelectedPreset(preset)
+    setName(preset.name)
+    setUrl(preset.url)
+    setToken('')
+    setAdding(true)
+    setError('')
+    setNotice('')
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      tokenInput.current?.focus()
+    })
+  }
+
+  function startCustom() {
+    setSelectedPreset(null)
+    setName('')
+    setUrl('')
+    setToken('')
+    setAdding(v => !v)
+    setError('')
+    setNotice('')
+  }
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault()
@@ -49,6 +119,7 @@ export function McpServers() {
       setName('')
       setUrl('')
       setToken('')
+      setSelectedPreset(null)
       setAdding(false)
     } catch (err) { setError((err as Error).message) }
     finally { setBusyId(undefined) }
@@ -101,27 +172,67 @@ export function McpServers() {
     finally { setBusyId(undefined) }
   }
 
+  const normalize = (value: string) => value.replace(/\/+$/, '').toLowerCase()
+  const connectedUrls = new Set(servers.map(s => normalize(s.url)))
+  const visiblePresets = category === 'all' ? MCP_PRESETS : MCP_PRESETS.filter(p => p.category === category)
+
   return <section className="mcp-section">
-    <p>Connect any Streamable HTTP MCP server using <code>initialize</code> → <code>tools/list</code> → <code>tools/call</code>. Enable only the tools you need so local models stay accurate.</p>
-    <div className="row">
-      <button type="button" className="outlined" disabled={!!busyId} onClick={() => { setAdding(v => !v); setError('') }}>
-        <Plus />{adding ? 'Cancel' : 'Add MCP server'}
-      </button>
-      <IconButton label="Reload MCP servers" icon={loading ? LoaderCircle : RefreshCw} className={loading ? 'turning' : ''}
-        disabled={loading || !!busyId} onClick={() => void load()} />
+    <p>Choose an official MCP server preset below or add any custom Streamable HTTP endpoint (<code>initialize</code> → <code>tools/list</code> → <code>tools/call</code>). Enable only the tools you need so local models stay accurate.</p>
+
+    <div className="mcp-filter-row">
+      <div className="mcp-tabs" role="tablist" aria-label="MCP catalog filter">
+        {([
+          ['all', `All (${MCP_PRESETS.length})`],
+          ['google', 'Google Workspace'],
+          ['apps', 'Apps & Dev'],
+        ] as const).map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={category === key}
+            className={category === key ? 'mcp-tab active' : 'mcp-tab'}
+            onClick={() => setCategory(key)}>{label}</button>
+        ))}
+      </div>
+      <div className="row">
+        <button type="button" className="outlined" disabled={!!busyId} onClick={startCustom}>
+          <Plus />{adding && !selectedPreset ? 'Cancel' : 'Custom server'}
+        </button>
+        <IconButton label="Reload MCP servers" icon={loading ? LoaderCircle : RefreshCw} className={loading ? 'turning' : ''}
+          disabled={loading || !!busyId} onClick={() => void load()} />
+      </div>
     </div>
 
-    {adding && <form className="mcp-form" onSubmit={e => void handleAdd(e)}>
+    <div className="mcp-catalog" aria-label="MCP server catalog">
+      {visiblePresets.map(preset => {
+        const added = connectedUrls.has(normalize(preset.url))
+        const active = adding && selectedPreset?.id === preset.id
+        return <button type="button" key={preset.id}
+          className={`mcp-preset${active ? ' selected' : ''}${added ? ' connected' : ''}`}
+          disabled={!!busyId}
+          onClick={() => pickPreset(preset)}>
+          <span className="mcp-preset-icon"><PresetIcon id={preset.id} /></span>
+          <span className="mcp-preset-copy">
+            <strong>{preset.name.replace(/ MCP$/, '')}</strong>
+            <small>{added ? 'Added' : preset.short}</small>
+          </span>
+        </button>
+      })}
+    </div>
+
+    {adding && <form ref={formRef} className="mcp-form" onSubmit={e => void handleAdd(e)}>
+      <div className="row">
+        <strong>{selectedPreset ? selectedPreset.name : 'Custom MCP server'}</strong>
+        <button type="button" className="quiet" onClick={() => { setAdding(false); setSelectedPreset(null) }}>Close</button>
+      </div>
+      {selectedPreset && <small className="mcp-note">{selectedPreset.note}</small>}
       <label>Name
-        <input value={name} onChange={e => setName(e.target.value)} maxLength={60} placeholder="Google Drive MCP" required />
+        <input value={name} onChange={e => setName(e.target.value)} maxLength={60} placeholder="My MCP Server" required />
       </label>
       <label>Server URL (HTTPS, or http://127.0.0.1 for local dev)
         <input type="url" value={url} onChange={e => setUrl(e.target.value)} maxLength={500}
           placeholder="https://drivemcp.googleapis.com/mcp/v1" required />
       </label>
       <label>Bearer token (optional, encrypted)
-        <input type="password" value={token} onChange={e => setToken(e.target.value)} maxLength={4096}
-          placeholder="OAuth access token (for Google MCP, use an AI-agent client token)" autoComplete="off" />
+        <input ref={tokenInput} type="password" value={token} onChange={e => setToken(e.target.value)} maxLength={4096}
+          placeholder={selectedPreset?.tokenHint ?? 'OAuth access token or API key'} autoComplete="off" />
       </label>
       <div className="form-actions">
         <button type="submit" className="primary" disabled={busyId === 'new'}>
@@ -132,9 +243,9 @@ export function McpServers() {
 
     {error && <p role="alert" className="danger">{error}</p>}
     {notice && <p role="status" className="mint">{notice}</p>}
-    {!loading && !servers.length && !adding && <p>No MCP servers connected yet.</p>}
+    {!loading && !servers.length && !adding && <p>No MCP servers connected yet. Pick a preset above to get started.</p>}
 
-    <div className="mcp-list">
+    {servers.length > 0 && <div className="mcp-list">
       {servers.map(server => {
         const busy = busyId === server.id
         return <article className="mcp-card" key={server.id}>
@@ -168,6 +279,6 @@ export function McpServers() {
           </details>}
         </article>
       })}
-    </div>
+    </div>}
   </section>
 }

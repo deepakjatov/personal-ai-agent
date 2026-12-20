@@ -16,9 +16,15 @@ from app.gmail import READ_SCOPE, SCOPES, _has_compose_scope
 
 TOKEN = "https://oauth2.googleapis.com/token"
 DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+DRIVE_READONLY_SCOPE = "https://www.googleapis.com/auth/drive.readonly"
 Service = Literal["gmail", "drive"]
-PERMISSIONS = {"gmail": SCOPES, "drive": [DRIVE_SCOPE]}
+PERMISSIONS = {"gmail": SCOPES, "drive": [DRIVE_SCOPE, DRIVE_READONLY_SCOPE]}
 REQUIRED = {"gmail": READ_SCOPE, "drive": DRIVE_SCOPE}
+
+
+def has_drive_readonly(credentials: Credentials | None) -> bool:
+    granted = set(getattr(credentials, "scopes", None) or [])
+    return DRIVE_READONLY_SCOPE in granted or "https://www.googleapis.com/auth/drive" in granted
 
 
 class GoogleGrant:
@@ -71,7 +77,8 @@ class GoogleGrant:
         except (GoogleAuthError, InvalidToken, ValueError):
             return {"configured": self.config.configured, "connected": False, "reconnect": True}
         return {"configured": self.config.configured, "connected": bool(credentials),
-                "can_send": self.service == "gmail" and bool(credentials and _has_compose_scope(credentials))}
+                "can_send": self.service == "gmail" and bool(credentials and _has_compose_scope(credentials)),
+                "can_read_all": self.service == "drive" and bool(credentials and has_drive_readonly(credentials))}
 
     def disconnect(self):
         with self.db.begin() as conn:

@@ -36,7 +36,7 @@ export const defaults: Settings = {
   driveTools: true,
   mcpTools: true,
   endpoint: 'http://127.0.0.1:11434',
-  model: 'qwen2.5:3b',
+  model: 'gpt-oss:20b',
   system: 'You are a helpful assistant. Give clear, accurate and practical answers.',
   history: 10,
   options: { temperature: 0.7, top_p: 0.9, num_predict: 2048, num_ctx: 4096, repeat_penalty: 1.1, seed: null },

@@ -52,6 +52,21 @@ READ_DRIVE_FILE = {
 }
 
 
+GENERIC_DRIVE_TERMS = {
+    "a", "an", "any", "some", "me", "my", "the", "all", "recent", "latest", "newest",
+    "file", "files", "doc", "docs", "document", "documents", "item", "items",
+    "uploaded", "saved", "available", "google", "drive",
+}
+
+
+def _normalize_drive_query(raw: str) -> str:
+    cleaned = raw.strip().strip("\"'`“”")
+    words = re.findall(r"\w+", cleaned.casefold())
+    if words and all(word in GENERIC_DRIVE_TERMS for word in words):
+        return ""
+    return cleaned
+
+
 def direct_drive_query(prompt: str) -> str | None:
     """Support deterministic /drive commands and clear Drive requests on any model."""
     prompt = prompt.strip()
@@ -64,22 +79,30 @@ def direct_drive_query(prompt: str) -> str | None:
         return None
     if re.fullmatch(
         r"(?i)(?:please )?(?:(?:can|could|would) you )?(?:list|show|get|fetch|give|what|which)"
-        r"(?: me| are| do you have)?(?: all)?(?: my| the| uploaded| saved| recent)*"
-        r" (?:google )?drive files?(?: (?:do i have|are there|have i uploaded))?[?.!]*",
+        r"(?: me| are| do you have)?(?: all| any| some| a| an)?(?: my| the| uploaded| saved| recent| latest)*"
+        r" (?:google )?drive (?:files?|docs?|documents?)(?: (?:do i have|are there|have i uploaded))?[?.!]*",
         prompt,
     ):
         return ""
     match = re.fullmatch(
-        r"(?i)(?:please )?(?:find|search|show|get|list)(?: for)? (.+?) (?:in|from|on)(?: my| the)? (?:google )?drive[?.!]*",
+        r"(?i)(?:please )?(?:(?:can|could|would) you )?(?:give|send|find|search|show|get|fetch|download|list)"
+        r"(?: me| this| the| my| file| for| named| called)*\s+(.+?)\s+(?:in|from|on)(?: my| the)? (?:google )?drive[?.!]*",
         prompt,
     )
     if match:
-        return match[1].strip().strip("\"'`“”")
+        return _normalize_drive_query(match[1])
     match = re.fullmatch(
-        r"(?i)(?:find|search)(?: my| the)? (?:google )?drive(?: files?)?(?: for| named| matching)? (.+?)[?.!]*",
+        r"(?i)(?:please )?(?:(?:can|could|would) you )?(?:give|send|find|search|show|get|fetch|download|list)"
+        r"(?: me| this| the| my| file)*\s+(?:in|from|on)(?: my| the)? (?:google )?drive\s*[-:–—]\s*(.+?)[?.!]*",
         prompt,
     )
-    return match[1].strip().strip("\"'`“”") if match else None
+    if match:
+        return _normalize_drive_query(match[1])
+    match = re.fullmatch(
+        r"(?i)(?:please )?(?:find|search|show|get|give|download)(?: me| my| the)? (?:google )?drive(?: files?)?(?: for| named| called| matching|[-:–—])?\s+(.+?)[?.!]*",
+        prompt,
+    )
+    return _normalize_drive_query(match[1]) if match else None
 
 
 def direct_drive_read(prompt: str) -> str | None:
@@ -101,8 +124,11 @@ def direct_drive_read(prompt: str) -> str | None:
 def _drive_reply(total: int, shown: int, query: str) -> str:
     if not total:
         if query:
-            return f"No Google Drive files uploaded through Orbit matched `{query}`."
-        return "No Google Drive files have been uploaded through Orbit yet. Open **Integrations → Google Drive** to upload one."
+            return f"No accessible Google Drive files matched `{query}`."
+        return (
+            "No Google Drive files found yet. Open **Integrations → Google Drive → Manage** "
+            "to upload a file or click **Grant full read access** to read existing Drive files and Google Docs."
+        )
     if shown == 1:
         return "Here’s your Google Drive file."
     if shown < total:

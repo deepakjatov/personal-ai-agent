@@ -22,7 +22,7 @@ from app.api.google import TOKEN, exchange
 from app.auth import set_cookie
 from app.database import Config, database, migrate
 from app.gmail import SCOPES
-from app.google_grants import DRIVE_SCOPE
+from app.google_grants import DRIVE_READONLY_SCOPE, DRIVE_SCOPE
 from app.main import create_app
 
 
@@ -93,7 +93,7 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
         query = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
         self.assertEqual(query["redirect_uri"], self.config.callback)
         self.assertEqual(query["code_challenge_method"], "S256")
-        extra = {"email": set(SCOPES), "drive": {DRIVE_SCOPE}, None: set()}
+        extra = {"email": set(SCOPES), "drive": {DRIVE_SCOPE, DRIVE_READONLY_SCOPE}, None: set()}
         self.assertEqual(set(query["scope"].split()), {"openid", "email", "profile"} | extra[service])
         return query
 
@@ -219,9 +219,15 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
         failure = await self.finish(self.a, denied)
         self.assertIn("drive_failed", failure.headers["location"])
         self.assertFalse((await self.a.get(status)).json()["connected"])
+        partial = await self.start(self.a, "drive")
+        partial["scope"] = f"openid email profile {DRIVE_SCOPE}"
+        await self.finish(self.a, partial)
+        self.assertTrue((await self.a.get(status)).json()["connected"])
+        self.assertFalse((await self.a.get(status)).json()["can_read_all"])
         result = await self.finish(self.a, await self.start(self.a, "drive"))
         self.assertIn("drive=connected", result.headers["location"])
         self.assertTrue((await self.a.get(status)).json()["connected"])
+        self.assertTrue((await self.a.get(status)).json()["can_read_all"])
         self.assertFalse((await self.b.get(status)).json()["connected"])
         self.assertFalse((await self.a.get("/api/email/status")).json()["connected"])
         await self.finish(self.a, await self.start(self.a, "email"))
@@ -241,7 +247,9 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
 
     async def test_drive_files_are_bound_to_user_and_workspace(self):
         account = await self.login(self.a, "alice")
-        await self.finish(self.a, await self.start(self.a, "drive"))
+        partial = await self.start(self.a, "drive")
+        partial["scope"] = f"openid email profile {DRIVE_SCOPE}"
+        await self.finish(self.a, partial)
         url = "/api/drive/files"
         upload = {"headers": {"content-type": "application/octet-stream"}, "content": b"hello"}
         tags = {"orbitUser": account["user"]["id"], "orbitWorkspace": account["organization"]["id"]}

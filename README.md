@@ -50,7 +50,7 @@ Set-Location ..
 python dev.py
 ```
 
-If no models are installed, run `ollama pull qwen2.5:3b` in another terminal and refresh the model picker. This downloads the model. Orbit prefers that model when available and otherwise chooses the smallest local chat model. The model picker uses Ollama capabilities to exclude embedding-only models.
+If no models are installed, run `ollama pull gpt-oss:20b` in another terminal and refresh the model picker. This downloads the model. Orbit prefers that model when available and otherwise chooses the smallest local chat model. The model picker uses Ollama capabilities to exclude embedding-only models.
 
 ## Use the workspace
 
@@ -79,7 +79,7 @@ The file library survives clearing browser data. Uploads are excluded from Git. 
 
 Enable the Gmail API in the Google Cloud project and add the `gmail.readonly` and `gmail.compose` scopes for optional Gmail access. Open **Integrations → Gmail → Connect** and approve access with the same Google account you used to sign in. Each connection is encrypted in PostgreSQL and belongs to one user in one workspace. Read-only consent allows searching and summarizing. Grant compose access to save drafts or send after confirmation.
 
-To enable Google Drive, enable the Drive API in the Google Cloud project and add the `https://www.googleapis.com/auth/drive.file` scope. Open **Integrations → Google Drive → Connect** to authorize access separately from sign-in and Gmail. Orbit only lists, downloads, uploads, and replaces (with confirmation) files uploaded through the current account and workspace (up to 5 MB each). It does not browse your entire Drive or copy local files automatically.
+To enable Google Drive, enable the Drive API in the Google Cloud project and add the `https://www.googleapis.com/auth/drive.file` and `https://www.googleapis.com/auth/drive.readonly` scopes. Open **Integrations → Google Drive → Connect** to authorize access separately from sign-in and Gmail. Orbit lists, downloads, and reads existing Drive files and Google Docs/Sheets/Slides (exported as plain text or CSV) while keeping uploads and confirmed replacements (up to 5 MB each) scoped to files uploaded through the current account and workspace. If you only grant `drive.file`, use **Grant full read access** under **Manage** later to add existing-file read access.
 
 Click any email card in chat to read the full message and click **Summarize** for a local AI summary.
 

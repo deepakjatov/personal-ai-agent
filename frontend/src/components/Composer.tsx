@@ -62,7 +62,7 @@ export function Composer({ws, connection, model, system, draft, setDraft, input,
 
   return <>
     {!model && !connection.loading && <div className="notice" role="status">
-      {connection.error || 'No chat models found. Install one with ollama pull qwen2.5:3b.'}
+      {connection.error || 'No chat models found. Install one with ollama pull gpt-oss:20b.'}
       <button onClick={connection.refresh}><RefreshCw />Retry</button>
     </div>}
     {error && <div role="alert" className="notice">{error}<IconButton icon={X} label="Dismiss" onClick={() => setError('')} /></div>}

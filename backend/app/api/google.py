@@ -13,16 +13,17 @@ from starlette.responses import JSONResponse, RedirectResponse
 
 from app.auth import Principal, audit, cookie, current, digest, limit, provision, set_cookie
 from app.database import Config
-from app.google_grants import GoogleGrant, PERMISSIONS, Service, TOKEN
+from app.google_grants import DRIVE_READONLY_SCOPE, DRIVE_SCOPE, GoogleGrant, PERMISSIONS, Service, TOKEN
 
 router = APIRouter(prefix="/api/auth/google", tags=["account"])
 AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth"
 LOGIN = ["openid", "email", "profile"]
 
 
-def client(config: Config, service: Service | None):
+def client(config: Config, service: Service | None, scopes: list[str] | None = None):
+    extra = scopes if scopes is not None else (PERMISSIONS[service] if service else [])
     return OAuth2Session(config.client_id, config.client_secret,
-                         scope=LOGIN + (PERMISSIONS[service] if service else []),
+                         scope=LOGIN + extra,
                          redirect_uri=config.callback, code_challenge_method="S256",
                          token_endpoint_auth_method="client_secret_post")
 
@@ -32,7 +33,8 @@ def throttle(request: Request):
     limit(request.app.state.db, "oauth:" + addr, 40)
 
 
-def begin(request: Request, user: Principal | None = None, service: Service | None = None):
+def begin(request: Request, user: Principal | None = None, service: Service | None = None,
+          scopes: list[str] | None = None):
     if (user is None) != (service is None):
         raise ValueError("Integration requests must be bound to a session.")
     cfg = request.app.state.config
@@ -43,7 +45,7 @@ def begin(request: Request, user: Principal | None = None, service: Service | No
     params = {"prompt": "select_account"}
     if user:
         params = {"access_type": "offline", "prompt": "consent", "login_hint": user.subject}
-    with client(cfg, service) as oauth:
+    with client(cfg, service, scopes) as oauth:
         url, _ = oauth.create_authorization_url(AUTHORIZE, state=state, nonce=nonce,
                                                  code_verifier=verifier, **params)
     with request.app.state.db.begin() as conn:

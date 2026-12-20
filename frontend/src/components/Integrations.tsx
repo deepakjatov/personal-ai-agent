@@ -44,7 +44,7 @@ export function Integrations({ws, close, notice}: Props) {
     return () => { active = false }
   }, [refresh])
 
-  async function change(name: Service, remove = false) {
+  async function change(name: Service, remove = false, fullRead = false) {
     setBusy(name)
     setError('')
     try {
@@ -54,7 +54,7 @@ export function Integrations({ws, close, notice}: Props) {
         setDetail(undefined)
       } else {
         if (!await ws.flush()) throw new Error('Save your chat changes before connecting.')
-        await connect(name)
+        await connect(name, { fullRead })
       }
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(undefined) }
@@ -69,7 +69,9 @@ export function Integrations({ws, close, notice}: Props) {
         <strong>{title}</strong>
         <small>{state === null ? 'Unable to check connection' : state?.reconnect ? 'Access expired'
           : state?.configured === false ? 'Google access is not configured'
-          : name === 'email' && state?.connected && !state.can_send ? 'Read-only access' : description}</small>
+          : name === 'email' && state?.connected && !state.can_send ? 'Read-only access'
+          : name === 'drive' && state?.connected && state.can_read_all ? 'Read all Drive files & Google Docs · Upload/update Orbit files'
+          : description}</small>
       </div>
       <div className="integration-actions">
         {state === undefined || busy === name ? <LoaderCircle className="turning" aria-label={'Checking ' + title} />
@@ -99,7 +101,7 @@ export function Integrations({ws, close, notice}: Props) {
         <span className="integration-logo"><Plug /></span>
         <div className="integration-label">
           <strong>MCP Servers</strong>
-          <small>{mcpCount ? `${mcpCount} server${mcpCount === 1 ? '' : 's'} connected · Drive, Docs, Sheets, Slack, GitHub, Notion` : 'Connect external Streamable HTTP MCP servers'}</small>
+          <small>{mcpCount ? `${mcpCount} server${mcpCount === 1 ? '' : 's'} connected · Drive, Docs, Sheets, Gmail, Calendar, GitHub, Notion, Slack & more` : 'Drive, Docs, Sheets, Gmail, Calendar, GitHub, Notion, Slack, Linear, Figma & more'}</small>
         </div>
         <div className="integration-actions">
           {mcpCount ? <Connected /> : null}
@@ -126,14 +128,15 @@ export function Integrations({ws, close, notice}: Props) {
         <div className="integration-actions">{states[detail]?.connected && <Connected />}</div>
       </div>
       {states[detail]?.reconnect ? <p>Your access expired. Reconnect to continue.</p>
-        : detail === 'drive' ? <DriveFiles /> : <p>{states.email?.can_send
+        : detail === 'drive' ? <DriveFiles canReadAll={!!states.drive?.can_read_all} /> : <p>{states.email?.can_send
           ? 'Orbit can search and read messages, save drafts and send emails after you confirm.'
           : 'Orbit can search and read messages. Grant send access to save drafts and send emails.'}</p>}
       <div className="integration-controls">
         <button className="outlined" disabled={!!busy} onClick={() => void change(detail, true)}>Disconnect</button>
-        {(states[detail]?.reconnect || (detail === 'email' && !states.email?.can_send)) &&
-          <button className="primary" disabled={!!busy || !!ws.busyId} onClick={() => void change(detail)}>
-            {states[detail]?.reconnect ? 'Reconnect' : 'Grant send access'}
+        {(states[detail]?.reconnect || (detail === 'email' && !states.email?.can_send) || (detail === 'drive' && !states.drive?.can_read_all)) &&
+          <button className="primary" disabled={!!busy || !!ws.busyId}
+            onClick={() => void change(detail, false, detail === 'drive' && !states.drive?.can_read_all && !states.drive?.reconnect)}>
+            {states[detail]?.reconnect ? 'Reconnect' : detail === 'drive' ? 'Grant full read access' : 'Grant send access'}
           </button>}
       </div>
       <small>Disconnecting removes Orbit’s saved access in this workspace. Your Google account stays signed in.</small>

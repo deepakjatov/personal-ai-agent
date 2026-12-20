@@ -132,7 +132,11 @@ def start() -> None:
             return
         print(f"Open {WEB_URL}", flush=True)
         if not children:
-            print("All services are external. Stop them in the terminals that started them.")
+            if started_db:
+                print("Started PostgreSQL for the existing external services. Leaving it running.", flush=True)
+                started_db = False
+            else:
+                print("All services are external. Stop them in the terminals that started them.")
             return
         print("Press Ctrl+C here or run 'python dev.py stop' in another terminal.", flush=True)
         while all(child.poll() is None for child in children):

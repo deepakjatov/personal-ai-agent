@@ -133,6 +133,16 @@ class DriveToolTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(direct_drive_query("/drive invoice"), "invoice")
         self.assertEqual(direct_drive_query("list my google drive files"), "")
         self.assertEqual(direct_drive_query("find report.pdf in drive"), "report.pdf")
+        self.assertEqual(direct_drive_query("give this from google drive- 52221102.jpg"), "52221102.jpg")
+        self.assertEqual(direct_drive_query("give me 52221102.jpg from google drive"), "52221102.jpg")
+        self.assertEqual(direct_drive_query("get from drive: resume.pdf"), "resume.pdf")
+        self.assertEqual(direct_drive_query("show drive file report.pdf"), "report.pdf")
+        self.assertEqual(direct_drive_query("list any document from google drive"), "")
+        self.assertEqual(direct_drive_query("show recent files from drive"), "")
+        from app.tools.files import direct_query as direct_local_query
+        self.assertIsNone(direct_local_query("give this from google drive- 52221102.jpg"))
+        self.assertIsNone(direct_local_query("download report.pdf from drive"))
+        self.assertEqual(direct_local_query("/files 52221102.jpg"), "52221102.jpg")
         self.assertIsNone(direct_drive_query("/drive read notes.md"))
         self.assertIsNone(direct_drive_query("/files invoice"))
         self.assertEqual(direct_drive_read("/drive read meeting-notes.md"), "meeting-notes.md")
@@ -215,3 +225,62 @@ class DriveToolTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(DriveError) as ctx2:
                 drive.read_text("abc")
             self.assertEqual(ctx2.exception.status, 413)
+
+    def test_account_drive_exports_google_docs_and_sheets_when_readonly_granted(self):
+        from types import SimpleNamespace
+        from uuid import uuid4
+        from app.google_grants import DRIVE_READONLY_SCOPE, DRIVE_SCOPE
+
+        user = SimpleNamespace(user_id=uuid4(), organization_id=uuid4(), scope={})
+        with patch("app.drive.GoogleGrant"):
+            drive = AccountDrive(None, None, user)
+        creds = SimpleNamespace(scopes=[DRIVE_SCOPE, DRIVE_READONLY_SCOPE])
+        doc_item = {
+            "id": "gdoc1",
+            "name": "Roadmap",
+            "version": "5",
+            "modifiedTime": "2026-12-20T01:00:00Z",
+            "trashed": False,
+            "mimeType": "application/vnd.google-apps.document",
+            "appProperties": {},
+        }
+        with patch("app.drive.build") as build, patch("app.drive.MediaIoBaseDownload") as reader:
+            drive.grant.load.return_value = creds
+            files = build.return_value.__enter__.return_value.files.return_value
+            files.list.return_value.execute.return_value = {"files": [doc_item]}
+            found, total = drive.search_files("roadmap")
+            self.assertEqual(total, 1)
+            self.assertEqual(found[0]["id"], "gdoc1")
+            self.assertNotIn("appProperties", files.list.call_args.kwargs["q"])
+            self.assertIn("name contains 'roadmap'", files.list.call_args.kwargs["q"])
+
+            files.get.return_value.execute.return_value = doc_item
+            reader.return_value.next_chunk.side_effect = lambda: (reader.call_args.args[0].write(b"Q1 launch plan"), True)
+            item, text_body, truncated = drive.read_text("gdoc1")
+            self.assertEqual(item["name"], "Roadmap")
+            self.assertEqual(text_body, "Q1 launch plan")
+            self.assertFalse(truncated)
+            self.assertEqual(files.export_media.call_args.kwargs["mimeType"], "text/plain")
+
+            # Download appends .txt extension for exported Google Docs.
+            dl_item, raw = drive.download("gdoc1")
+            self.assertEqual(dl_item["name"], "Roadmap.txt")
+            self.assertEqual(raw, b"Q1 launch plan")
+
+            # Google Sheets export as CSV.
+            sheet_item = {**doc_item, "name": "Budget", "mimeType": "application/vnd.google-apps.spreadsheet"}
+            files.get.return_value.execute.return_value = sheet_item
+            drive.read_text("gdoc1")
+            self.assertEqual(files.export_media.call_args.kwargs["mimeType"], "text/csv")
+
+            # Writes/replaces must STILL reject files without Orbit's appProperties tags.
+            with self.assertRaises(DriveError) as write_err:
+                drive.transfer(b"overwrite", "", file_id="gdoc1", version="5")
+            self.assertEqual(write_err.exception.status, 404)
+            files.update.assert_not_called()
+
+            # Unsupported native types (folders) return 415.
+            files.get.return_value.execute.return_value = {**doc_item, "mimeType": "application/vnd.google-apps.folder"}
+            with self.assertRaises(DriveError) as folder_err:
+                drive.read_text("gdoc1")
+            self.assertEqual(folder_err.exception.status, 415)

@@ -46,7 +46,7 @@ export function Header({model, connection, choose, panel, toggle, openSidebar, c
           <Box /><span>{m.name}<small>{m.parameters} · {(m.size / 1e9).toFixed(1)} GB</small></span>
           {m.name === model && <Check className="accent" />}
         </button>)}
-        {!models.length && <p>{loading ? 'Checking Ollama…' : error || 'No chat models found. Run ollama pull qwen2.5:3b to install one.'}</p>}
+        {!models.length && <p>{loading ? 'Checking Ollama…' : error || 'No chat models found. Run ollama pull gpt-oss:20b to install one.'}</p>}
         <button className="menu-footer" onClick={() => {setOpen(false); settings()}}>Connection settings</button>
       </div>}
     </div>

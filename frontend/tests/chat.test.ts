@@ -4,6 +4,7 @@ import { advance, chooseModel, context, previousRuns, promptText, restore } from
 import { decodeEvents } from '../src/lib/api'
 import { defaults, type Turn } from '../src/lib/types'
 import { downloadUrl, formatBytes } from '../src/lib/files'
+import { MCP_PRESETS } from '../src/lib/mcpCatalog'
 
 const turn: Turn = {
   id: 't', question: 'hi', answer: 'hello', started: 1, elapsed: 10, status: 'done', model: 'sample',
@@ -133,4 +134,15 @@ test('mcp tool events record server, tool, and preview in turn state', () => {
     server: 'Drive MCP', tool: 'search_files', label: 'Drive MCP · search_files',
     start: 10, end: 25, preview: 'Found report.pdf', ok: true,
   })
+})
+
+test('mcp catalog presets have unique ids and valid HTTPS endpoints', () => {
+  const ids = new Set(MCP_PRESETS.map(p => p.id))
+  assert.equal(ids.size, MCP_PRESETS.length)
+  for (const required of ['drive', 'docs', 'sheets', 'slack', 'github', 'notion']) {
+    assert.ok(ids.has(required), `missing preset: ${required}`)
+  }
+  for (const preset of MCP_PRESETS) {
+    assert.equal(new URL(preset.url).protocol, 'https:')
+  }
 })

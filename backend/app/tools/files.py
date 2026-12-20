@@ -36,6 +36,8 @@ def direct_query(prompt: str) -> str | None:
         return (explicit[1] or "").strip()
     if "\n" in prompt or len(prompt) > 350:
         return None
+    if re.search(r"(?i)\b(?:google\s+drive|gdrive)\b|\b(?:in|from|on)\s+(?:my\s+|the\s+)?drive\b", prompt):
+        return None
     if re.fullmatch(
         r"(?i)(?:please )?(?:(?:can|could|would) you )?(?:list|show|give|send|what|which)"
         r"(?: me| are| do you have)?(?: all)?(?: my| the| available| uploaded| saved| stored| data)*"
