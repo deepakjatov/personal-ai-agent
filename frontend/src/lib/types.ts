@@ -17,6 +17,7 @@ export interface Options {
 export interface Settings {
   fileTools: boolean
   emailTools: boolean
+  driveTools: boolean
   endpoint: string
   model: string
   system: string
@@ -31,6 +32,7 @@ export interface Settings {
 export const defaults: Settings = {
   fileTools: true,
   emailTools: true,
+  driveTools: true,
   endpoint: 'http://127.0.0.1:11434',
   model: 'qwen2.5:3b',
   system: 'You are a helpful assistant. Give clear, accurate and practical answers.',
@@ -108,11 +110,29 @@ export interface EmailActionResult {
   subject: string
 }
 
+export interface DriveFileCardItem {
+  id: string
+  name: string
+  version: string
+  modifiedTime: string
+  size: string
+}
+
+export interface DriveSearch {
+  query: string
+  direct: boolean
+  mode?: 'search' | 'read'
+  start: number
+  end?: number
+  total?: number
+  files?: DriveFileCardItem[]
+}
+
 export type StreamEvent = { elapsed_ms: number } & (
   | { type: 'accepted'; run_id: string }
   | { type: 'generating' }
-  | { type: 'tool_start'; name: 'find_files' | 'find_emails' | 'summarize_emails' | 'draft_email'; query: string; direct: boolean }
-  | { type: 'tool_result'; files?: StoredFile[]; emails?: EmailSummary[]; draft?: EmailDraft; total: number }
+  | { type: 'tool_start'; name: 'find_files' | 'find_emails' | 'summarize_emails' | 'draft_email' | 'find_drive_files' | 'read_drive_file'; query: string; direct: boolean }
+  | { type: 'tool_result'; files?: StoredFile[]; drive_files?: DriveFileCardItem[]; emails?: EmailSummary[]; draft?: EmailDraft; total: number }
   | { type: 'delta'; content: string }
   | ({ type: 'done' } & Usage)
   | { type: 'error'; message: string }
@@ -123,6 +143,7 @@ export type Status = 'pending' | 'accepted' | 'generating' | 'streaming' | 'done
 
 export interface Turn {
   search?: FileSearch
+  driveSearch?: DriveSearch
   emailSearch?: EmailSearch
   emailDraft?: EmailDraft
   id: string

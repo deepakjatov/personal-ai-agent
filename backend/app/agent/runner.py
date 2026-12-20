@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from starlette.concurrency import run_in_threadpool
 
+from app.drive import AccountDrive
 from app.gmail import GmailService
 from app.providers import ChatProvider, ProviderError, ToolCall, Usage
 from app.schemas import ChatRequest, Message
@@ -19,6 +20,7 @@ async def run_chat(
     provider: ChatProvider,
     bucket: LocalBucket,
     gmail: GmailService | None = None,
+    drive: AccountDrive | None = None,
     registry: ToolRegistry = TOOLS,
 ) -> AsyncIterator[dict]:
     """Generate provider-independent events for one conversation turn."""
@@ -29,7 +31,7 @@ async def run_chat(
 
     yield {"type": "accepted", "run_id": uuid4().hex, "elapsed_ms": elapsed()}
     first_token = None
-    context = ToolContext(bucket=bucket, gmail=gmail)
+    context = ToolContext(bucket=bucket, gmail=gmail, drive=drive)
     try:
         prompt = request.messages[-1].content
         direct_match = registry.match_direct(prompt, request)
@@ -91,6 +93,7 @@ async def run_chat(
                     options=request.options,
                     file_tools=False,
                     email_tools=False,
+                    drive_tools=False,
                 )
                 async for output in provider.generate(synthesis_request, []):
                     if isinstance(output, Usage):

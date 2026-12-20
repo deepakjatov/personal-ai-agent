@@ -1,4 +1,4 @@
-import { Activity, Check, Cpu, FolderSearch, Mail, MessageSquare, Server, Text, X } from 'lucide-react'
+import { Activity, Check, Cpu, FolderSearch, HardDrive, Mail, MessageSquare, Server, Text, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { duration, running } from '../lib/chat'
 import type { Turn } from '../lib/types'
@@ -25,22 +25,25 @@ export function Trace({turns, selected, select, close}: {
   const output = usage?.output_tokens ?? 0
   const total = input + output
   const search = turn?.search
+  const driveSearch = turn?.driveSearch
   const emailSearch = turn?.emailSearch
   const emailDraft = turn?.emailDraft
-  const directTool = search?.direct || (emailSearch?.direct && emailSearch.mode !== 'summarize')
+  const directTool = search?.direct || (driveSearch?.direct && driveSearch.mode !== 'read') || (emailSearch?.direct && emailSearch.mode !== 'summarize')
   const nodes = [
     {icon: MessageSquare, label: 'User message', detail: turn ? turn.question : 'Waiting for a message'},
     {icon: Server, label: 'FastAPI', detail: turn?.runId ? 'Request accepted' : 'Validate request'},
     ...(!directTool ? [{icon: Cpu, label: 'Ollama', detail: turn?.model || 'Run local model'}] : []),
     ...(search ? [{icon: FolderSearch, label: 'Find files', detail: (search.query || 'All files') +
       (search.total != null ? ' · ' + search.total + ' found' : '')}] : []),
+    ...(driveSearch ? [{icon: HardDrive, label: driveSearch.mode === 'read' ? 'Read Drive file' : 'Find Drive files', detail: (driveSearch.query || 'Recent Drive files') +
+      (driveSearch.total != null ? ' · ' + driveSearch.total + ' found' : '')}] : []),
     ...(emailSearch ? [{icon: Mail, label: emailSearch.mode === 'summarize' ? 'Summarize emails' : 'Find emails', detail: (emailSearch.query || 'Recent emails') +
       (emailSearch.total != null ? ' · ' + emailSearch.total + ' found' : '')}] : []),
     ...(emailDraft ? [{icon: Mail, label: 'Draft email', detail: emailDraft.to || 'Editable draft'}] : []),
     {icon: Text, label: 'Response', detail: usage ? (usage.finish_reason === 'length' ? 'Output limit reached' : 'Stream complete') : 'Stream tokens'},
   ]
   const stage = !turn ? -1 : usage ? nodes.length : turn.answer ? nodes.length - 1 :
-    (search || emailSearch || emailDraft) ? nodes.length - 2 : turn.runId ? 2 : 1
+    (search || driveSearch || emailSearch || emailDraft) ? nodes.length - 2 : turn.runId ? 2 : 1
   return <aside className="inspector">
     <header><Activity /><h2>Run trace</h2><IconButton icon={X} label="Close trace" onClick={close} /></header>
     <div className="panel-body">
@@ -71,6 +74,15 @@ export function Trace({turns, selected, select, close}: {
               <dt>Search</dt><dd>{search.query || 'All files'}</dd>
               <dt>Matches</dt><dd>{search.total ?? '—'}</dd>
               <dt>Search time</dt><dd>{search.end == null ? '—' : duration(search.end - search.start)}</dd>
+            </dl>
+          </details>}
+          {driveSearch && <details>
+            <summary>Google Drive details</summary>
+            <dl>
+              <dt>Tool</dt><dd>{driveSearch.mode === 'read' ? 'read_drive_file' : 'find_drive_files'} · {driveSearch.direct ? 'Direct request' : 'Ollama tool call'}</dd>
+              <dt>Query</dt><dd>{driveSearch.query || 'Recent Drive files'}</dd>
+              <dt>Matches</dt><dd>{driveSearch.total ?? '—'}</dd>
+              <dt>Search time</dt><dd>{driveSearch.end == null ? '—' : duration(driveSearch.end - driveSearch.start)}</dd>
             </dl>
           </details>}
           {emailSearch && <details>

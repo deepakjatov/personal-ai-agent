@@ -93,6 +93,7 @@ async def summarize_message(
         options=payload.options,
         file_tools=False,
         email_tools=False,
+        drive_tools=False,
     )
     chunks: list[str] = []
     try:

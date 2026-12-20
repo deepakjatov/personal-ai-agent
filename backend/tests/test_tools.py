@@ -15,14 +15,19 @@ def _request(file_tools: bool = True) -> ChatRequest:
 
 class ToolRegistryTests(unittest.TestCase):
     def test_default_registry_contains_builtin_tools(self):
-        self.assertEqual(TOOLS.names(), ["find_files", "find_emails", "summarize_emails", "draft_email"])
+        self.assertEqual(
+            TOOLS.names(),
+            ["find_files", "find_emails", "summarize_emails", "draft_email", "find_drive_files", "read_drive_file"],
+        )
         self.assertIsNotNone(TOOLS.get("find_files", _request(file_tools=True)))
         self.assertIsNotNone(TOOLS.get("find_emails", _request(file_tools=True)))
         self.assertIsNotNone(TOOLS.get("summarize_emails", _request(file_tools=True)))
         self.assertIsNotNone(TOOLS.get("draft_email", _request(file_tools=True)))
-        self.assertEqual(len(TOOLS.schemas(_request(file_tools=True))), 4)
+        self.assertIsNotNone(TOOLS.get("find_drive_files", _request(file_tools=True)))
+        self.assertIsNotNone(TOOLS.get("read_drive_file", _request(file_tools=True)))
+        self.assertEqual(len(TOOLS.schemas(_request(file_tools=True))), 6)
         self.assertIsNone(TOOLS.get("find_files", _request(file_tools=False)))
-        self.assertEqual(len(TOOLS.schemas(_request(file_tools=False))), 3)
+        self.assertEqual(len(TOOLS.schemas(_request(file_tools=False))), 5)
 
     def test_duplicate_registration_rejected(self):
         tool = TOOLS.get("find_files", _request())

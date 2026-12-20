@@ -99,3 +99,22 @@ test('summarize and draft tool events update turn state cleanly', () => {
   const draftDone = advance(draftStarted, { type: 'tool_result', draft, total: 1, elapsed_ms: 9 })
   assert.deepEqual(draftDone.emailDraft, draft)
 })
+
+test('drive search and read events record Drive cards separately from local files', () => {
+  const driveFile = {
+    id: 'drv_1', name: 'notes.md', version: '1', modifiedTime: '2026-12-20T01:00:00Z', size: '256',
+  }
+  const started = advance(turn, {
+    type: 'tool_start', name: 'find_drive_files', direct: true, query: 'notes', elapsed_ms: 5,
+  })
+  const result = advance(started, { type: 'tool_result', drive_files: [driveFile], total: 1, elapsed_ms: 14 })
+  assert.deepEqual(result.driveSearch, {
+    query: 'notes', mode: 'search', direct: true, start: 5, end: 14, total: 1, files: [driveFile],
+  })
+  assert.equal(result.search, undefined)
+
+  const readStarted = advance(turn, {
+    type: 'tool_start', name: 'read_drive_file', direct: true, query: 'notes.md', elapsed_ms: 7,
+  })
+  assert.equal(readStarted.driveSearch?.mode, 'read')
+})

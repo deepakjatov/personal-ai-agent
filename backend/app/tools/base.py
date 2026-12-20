@@ -3,6 +3,7 @@
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from app.drive import AccountDrive
 from app.gmail import GmailService
 from app.schemas import ChatRequest
 from app.storage import LocalBucket
@@ -14,6 +15,7 @@ class ToolContext:
 
     bucket: LocalBucket
     gmail: GmailService | None = None
+    drive: AccountDrive | None = None
 
 
 @dataclass(frozen=True)

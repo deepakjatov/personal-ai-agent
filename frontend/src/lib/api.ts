@@ -67,6 +67,7 @@ export async function chat(
     model, endpoint, messages, options, system,
     file_tools: settings.fileTools,
     email_tools: settings.emailTools,
+    drive_tools: settings.driveTools,
   }, signal)
   if (!response.body) throw new Error('No response stream available.')
   for await (const event of decodeEvents(response.body)) {

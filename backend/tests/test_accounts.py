@@ -247,7 +247,7 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
         tags = {"orbitUser": account["user"]["id"], "orbitWorkspace": account["organization"]["id"]}
         item = {"id":"abc", "name":"report.txt", "appProperties":tags,
                 "mimeType":"application/octet-stream", "version":"1", "size":"5"}
-        with patch("app.api.drive.build") as build:
+        with patch("app.drive.build") as build:
             files = build.return_value.__enter__.return_value.files.return_value
             files.create.return_value.execute.return_value = item
             files.update.return_value.execute.return_value = {**item, "version":"2"}
@@ -262,7 +262,7 @@ class Accounts(unittest.IsolatedAsyncioTestCase):
             files.update.assert_not_called()
             updated = await self.a.put(url + "/abc?version=1", **upload)
             self.assertEqual(updated.json()["version"], "2")
-            with patch("app.api.drive.MediaIoBaseDownload") as reader:
+            with patch("app.drive.MediaIoBaseDownload") as reader:
                 reader.return_value.next_chunk.side_effect = lambda: (reader.call_args.args[0].write(b"hello"), True)
                 self.assertEqual((await self.a.get(url + "/abc")).content, b"hello")
             for key in tags:

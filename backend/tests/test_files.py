@@ -7,6 +7,7 @@ import httpx
 
 from app.api import get_provider
 from app.auth import require_user
+from app.drive import get_drive
 from app.gmail import get_gmail
 from app.main import app
 from app.providers.ollama import OllamaProvider
@@ -43,6 +44,7 @@ class FileTests(unittest.IsolatedAsyncioTestCase):
         app.dependency_overrides[require_user] = lambda: object()
         app.dependency_overrides[get_bucket] = lambda: self.bucket
         app.dependency_overrides[get_gmail] = lambda: _NoGmail()
+        app.dependency_overrides[get_drive] = lambda: _NoGmail()
         self.addCleanup(app.dependency_overrides.clear)
         self.api = await self.enterAsyncContext(httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://localhost"

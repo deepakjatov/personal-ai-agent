@@ -22,6 +22,7 @@ export function context(chat: Conversation | undefined, n: number) {
       role: 'assistant',
       content: t.answer
         + (t.search?.files?.length ? '\nFiles returned: ' + t.search.files.map(f => f.name).join(', ') : '')
+        + (t.driveSearch?.files?.length ? '\nDrive files returned: ' + t.driveSearch.files.map(f => f.name).join(', ') : '')
         + (t.emailSearch?.emails?.length ? '\nEmails returned: ' + t.emailSearch.emails.map(e => `${e.subject} (from ${e.sender})`).join('; ') : '')
         + (t.emailDraft ? `\nDraft card (${t.emailDraft.status}): To: ${t.emailDraft.to} | Subject: ${t.emailDraft.subject} | Body: ${t.emailDraft.body}` : ''),
     },
@@ -45,6 +46,17 @@ export function advance(turn: Turn, event: StreamEvent): Turn {
           },
         }
       }
+      if (event.name === 'find_drive_files' || event.name === 'read_drive_file') {
+        return {
+          ...current, status: 'generating', answer: '',
+          driveSearch: {
+            query: event.query,
+            direct: event.direct,
+            mode: event.name === 'read_drive_file' ? 'read' : 'search',
+            start: event.elapsed_ms,
+          },
+        }
+      }
       if (event.name === 'draft_email') {
         return {
           ...current, status: 'generating', answer: '',
@@ -58,6 +70,11 @@ export function advance(turn: Turn, event: StreamEvent): Turn {
     case 'tool_result':
       if (event.draft) {
         return { ...current, emailDraft: event.draft }
+      }
+      if (event.drive_files !== undefined && current.driveSearch) {
+        return {
+          ...current, driveSearch: { ...current.driveSearch, end: event.elapsed_ms, total: event.total, files: event.drive_files },
+        }
       }
       if (event.emails !== undefined && current.emailSearch) {
         return {

@@ -2,7 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpFromLine, Download, LoaderCircle, RefreshCw, Replace } from 'lucide-react'
 import { driveFiles, saveDriveFile, type DriveFile } from '../lib/integrations'
 import { formatBytes } from '../lib/files'
+import { DriveMark } from './GoogleIcons'
 import { IconButton } from './Ui'
+
+export function DriveFileCard({file}: {file: DriveFile}) {
+  return <div className="file-card">
+    <span className="file-icon"><DriveMark /></span>
+    <div className="file-info">
+      <strong title={file.name}>{file.name}</strong>
+      <small>{formatBytes(Number(file.size || 0))} · {new Date(file.modifiedTime).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}</small>
+    </div>
+    <a className="file-download" title={'Download ' + file.name} aria-label={'Download ' + file.name}
+      download={file.name} href={'/api/drive/files/' + encodeURIComponent(file.id)}><Download /></a>
+  </div>
+}
 
 export function DriveFiles() {
   const [files, setFiles] = useState<DriveFile[]>([])
