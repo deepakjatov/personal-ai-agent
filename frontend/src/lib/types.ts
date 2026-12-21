@@ -1,4 +1,4 @@
-export type ProviderId = 'ollama' | 'openai' | 'gemini' | 'mistral'
+export type ProviderId = 'ollama' | 'openai' | 'gemini' | 'mistral' | 'groq'
 export type CloudProviderId = Exclude<ProviderId, 'ollama'>
 
 export const PROVIDER_LABELS: Record<ProviderId, string> = {
@@ -6,9 +6,10 @@ export const PROVIDER_LABELS: Record<ProviderId, string> = {
   openai: 'OpenAI',
   gemini: 'Gemini',
   mistral: 'Mistral',
+  groq: 'Groq',
 }
 
-export const PROVIDERS: ProviderId[] = ['ollama', 'openai', 'gemini', 'mistral']
+export const PROVIDERS: ProviderId[] = ['ollama', 'openai', 'gemini', 'mistral', 'groq']
 
 export interface ProviderKeyStatus {
   provider: CloudProviderId

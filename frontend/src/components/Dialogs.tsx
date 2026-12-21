@@ -71,6 +71,7 @@ const KEY_PLACEHOLDERS: Record<CloudProviderId, string> = {
   openai: 'sk-...',
   gemini: 'AIza...',
   mistral: 'Mistral API key',
+  groq: 'gsk_...',
 }
 
 function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh'>) {

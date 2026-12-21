@@ -38,6 +38,7 @@ class MultiProvider:
         self.ollama = OllamaProvider(client, ollama_endpoints, allow_custom=allow_custom_ollama)
         self.openai = OpenAICompatProvider(client, "openai")
         self.mistral = OpenAICompatProvider(client, "mistral")
+        self.groq = OpenAICompatProvider(client, "groq")
         self.gemini = GeminiProvider(client)
 
     def bind(self, provider: ProviderId, api_key: str | None = None) -> BoundProvider:
@@ -57,6 +58,8 @@ class MultiProvider:
             return await self.gemini.models(api_key)
         if provider == "mistral":
             return await self.mistral.models(api_key)
+        if provider == "groq":
+            return await self.groq.models(api_key)
         raise ProviderError(f"Unsupported provider: {provider}")
 
     def generate(
@@ -73,4 +76,6 @@ class MultiProvider:
             return self.gemini.generate(request, tools, api_key)
         if request.provider == "mistral":
             return self.mistral.generate(request, tools, api_key)
+        if request.provider == "groq":
+            return self.groq.generate(request, tools, api_key)
         raise ProviderError(f"Unsupported provider: {request.provider}")

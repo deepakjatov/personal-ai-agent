@@ -11,7 +11,7 @@ import httpx
 from app.providers import ProviderError, ToolCall, Usage
 from app.schemas import ChatRequest, ModelInfo
 
-OpenAICompatId = Literal["openai", "mistral"]
+OpenAICompatId = Literal["openai", "mistral", "groq"]
 
 PROVIDER_CONFIG: dict[OpenAICompatId, dict] = {
     "openai": {
@@ -28,6 +28,12 @@ PROVIDER_CONFIG: dict[OpenAICompatId, dict] = {
         "base_url": "https://api.mistral.ai/v1",
         "exclude": ("embed", "moderation", "ocr"),
         "priority": ("mistral-large", "mistral-medium", "mistral-small", "magistral", "codestral", "ministral"),
+    },
+    "groq": {
+        "label": "Groq",
+        "base_url": "https://api.groq.com/openai/v1",
+        "exclude": ("whisper", "tts", "orpheus", "playai", "guard", "safeguard", "embed"),
+        "priority": ("llama-3.3", "openai/gpt-oss", "llama-3.1", "qwen", "deepseek", "mixtral", "gemma"),
     },
 }
 
@@ -159,7 +165,7 @@ class OpenAICompatProvider:
             payload["temperature"] = opts.temperature
             payload["top_p"] = opts.top_p
             if opts.seed is not None:
-                payload["random_seed"] = opts.seed
+                payload["random_seed" if self.provider_id == "mistral" else "seed"] = opts.seed
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
@@ -202,7 +208,7 @@ class OpenAICompatProvider:
                         err = chunk["error"]
                         msg = err.get("message") if isinstance(err, dict) else err
                         raise ProviderError(str(msg)[:400])
-                    if usage := chunk.get("usage"):
+                    if usage := chunk.get("usage") or (chunk.get("x_groq") or {}).get("usage"):
                         if isinstance(usage.get("prompt_tokens"), int):
                             input_tokens = usage["prompt_tokens"]
                         if isinstance(usage.get("completion_tokens"), int):

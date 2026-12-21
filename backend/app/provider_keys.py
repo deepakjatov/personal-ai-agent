@@ -11,13 +11,14 @@ from sqlalchemy.engine import Engine
 from app.auth import Principal, User, audit
 from app.database import Config
 
-CloudProviderId = Literal["openai", "gemini", "mistral"]
-CLOUD_PROVIDERS: tuple[CloudProviderId, ...] = ("openai", "gemini", "mistral")
+CloudProviderId = Literal["openai", "gemini", "mistral", "groq"]
+CLOUD_PROVIDERS: tuple[CloudProviderId, ...] = ("openai", "gemini", "mistral", "groq")
 
 ENV_KEYS: dict[CloudProviderId, str] = {
     "openai": "OPENAI_API_KEY",
     "gemini": "GEMINI_API_KEY",
     "mistral": "MISTRAL_API_KEY",
+    "groq": "GROQ_API_KEY",
 }
 
 PROVIDER_LABELS: dict[str, str] = {
@@ -25,6 +26,7 @@ PROVIDER_LABELS: dict[str, str] = {
     "openai": "OpenAI",
     "gemini": "Gemini",
     "mistral": "Mistral",
+    "groq": "Groq",
 }
 
 

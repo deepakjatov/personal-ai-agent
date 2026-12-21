@@ -41,7 +41,12 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.requests: list[httpx.Request] = []
         self.handler = lambda req: httpx.Response(200, json={"data": []})
-        self.keys = {"openai": "sk-test-1234567890", "gemini": "AIza-test-1234567890", "mistral": "mis-test-1234567890"}
+        self.keys = {
+            "openai": "sk-test-1234567890",
+            "gemini": "AIza-test-1234567890",
+            "mistral": "mis-test-1234567890",
+            "groq": "gsk_test_1234567890",
+        }
 
         def dispatch(request: httpx.Request) -> httpx.Response:
             self.requests.append(request)
@@ -213,3 +218,40 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
                 await router.models("", provider="openai", api_key="sk-secret-value-xyz")
         self.assertNotIn("sk-secret-value-xyz", str(ctx.exception))
         self.assertIn("Settings", str(ctx.exception))
+
+    async def test_groq_models_and_stream_with_x_groq_usage(self):
+        self.handler = lambda req: (
+            httpx.Response(200, json={"data": [
+                {"id": "whisper-large-v3"},
+                {"id": "meta-llama/llama-guard-4-12b"},
+                {"id": "llama-3.3-70b-versatile"},
+                {"id": "openai/gpt-oss-20b"},
+            ]}) if req.url.path == "/openai/v1/models" else httpx.Response(
+                200,
+                text="\n".join([
+                    'data: {"choices":[{"delta":{"content":"Fast "}}]}',
+                    'data: {"choices":[{"delta":{"content":"reply"},"finish_reason":"stop"}],"x_groq":{"usage":{"prompt_tokens":12,"completion_tokens":3}}}',
+                    "data: [DONE]",
+                ]),
+                headers={"content-type": "text/event-stream"},
+            )
+        )
+        models = await self.client.post("/api/models", json={"provider": "groq"})
+        self.assertEqual([m["name"] for m in models.json()], ["llama-3.3-70b-versatile", "openai/gpt-oss-20b"])
+        self.assertEqual(str(self.requests[0].url), "https://api.groq.com/openai/v1/models")
+        self.assertEqual(self.requests[0].headers["authorization"], "Bearer gsk_test_1234567890")
+
+        res = await self.client.post("/api/chat", json={
+            "provider": "groq",
+            "model": "llama-3.3-70b-versatile",
+            "messages": [{"role": "user", "content": "Hi"}],
+            "options": {"seed": 42},
+        })
+        events = [json.loads(line) for line in res.iter_lines()]
+        self.assertEqual([e["type"] for e in events], ["accepted", "generating", "delta", "delta", "done"])
+        self.assertEqual(events[-1]["input_tokens"], 12)
+        self.assertEqual(events[-1]["output_tokens"], 3)
+        body = json.loads(self.requests[-1].content)
+        self.assertEqual(body["seed"], 42)
+        self.assertNotIn("random_seed", body)
+        self.assertNotIn("stream_options", body)

@@ -29,7 +29,7 @@ def _is_public_https_origin(raw: str) -> bool:
     return not (addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_multicast)
 
 
-ProviderId = Literal["ollama", "openai", "gemini", "mistral"]
+ProviderId = Literal["ollama", "openai", "gemini", "mistral", "groq"]
 
 
 class Connection(BaseModel):
