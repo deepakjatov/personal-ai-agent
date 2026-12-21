@@ -79,7 +79,7 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
     setChecking(true)
     setMessage('')
     try {
-      const models = await listModels(draft.endpoint.trim())
+      const models = await listModels(draft.endpoint.trim().replace(/\/+$/, ''))
       setMessage('Connected · ' + models.length + ' chat models available')
       setSuccess(true)
     } catch (e) {
@@ -90,17 +90,24 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
   return <Modal title="Settings" close={close}>
     <form onSubmit={e => {
       e.preventDefault()
-      ws.patch(draft)
+      ws.patch({ ...draft, endpoint: draft.endpoint.trim().replace(/\/+$/, '') })
       refresh()
       close()
     }}>
       <label>Ollama address
-        <select disabled={checking} value={draft.endpoint} onChange={e => {patch({endpoint:e.target.value}); setMessage('')}}>
+        {ws.account.custom_ollama ? <>
+          <input type="url" list="ollama-endpoints" disabled={checking} value={draft.endpoint}
+            placeholder="https://your-ollama-tunnel.trycloudflare.com"
+            onChange={e => {patch({endpoint:e.target.value}); setMessage('')}} required />
+          <datalist id="ollama-endpoints">
+            {ws.account.endpoints.map(endpoint => <option key={endpoint} value={endpoint} />)}
+          </datalist>
+        </> : <select disabled={checking} value={draft.endpoint} onChange={e => {patch({endpoint:e.target.value}); setMessage('')}}>
           {ws.account.endpoints.map(endpoint => <option key={endpoint}>{endpoint}</option>)}
-        </select>
+        </select>}
       </label>
       <div className="row">
-        <span className="hint">Runs on the Orbit server</span>
+        <span className="hint">{ws.account.custom_ollama ? 'Paste your HTTPS Ollama URL from start_ollama.py' : 'Runs on the Orbit server'}</span>
         <button type="button" className="outlined compact" disabled={checking} onClick={test}>
           {checking && <LoaderCircle className="turning" />}Test connection
         </button>

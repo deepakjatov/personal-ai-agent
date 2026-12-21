@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: '#101113' }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body><PwaRegistration />{children}</body>
     </html>
   )

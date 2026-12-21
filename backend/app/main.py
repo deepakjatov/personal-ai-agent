@@ -19,7 +19,11 @@ async def lifespan(app: FastAPI):
     try:
         migrate(app.state.db)
         async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-            app.state.provider = OllamaProvider(client, app.state.config.ollama_endpoints)
+            app.state.provider = OllamaProvider(
+                client,
+                app.state.config.ollama_endpoints,
+                allow_custom=app.state.config.allow_custom_ollama,
+            )
             config = app.state.config
             async with workers(app.state.db, config) if config.notifications.worker else nullcontext():
                 yield

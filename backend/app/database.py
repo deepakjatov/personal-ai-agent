@@ -45,6 +45,7 @@ class Config:
     origin: str = "http://127.0.0.1:5173"
     data: Path = ROOT / "data" / "organizations"
     ollama_endpoints: tuple[str, ...] = ("http://127.0.0.1:11434",)
+    allow_custom_ollama: bool = False
     notifications: NotificationConfig = field(default_factory=NotificationConfig)
 
     @property
@@ -85,10 +86,12 @@ class Config:
         if not all(1 <= port <= 65535 for port in ports):
             raise RuntimeError("ORBIT_OLLAMA_PORTS requires a comma-separated list of valid ports.")
         local_urls = tuple(f"http://127.0.0.1:{port}" for port in ports)
+        allow_custom = env.get("ORBIT_ALLOW_CUSTOM_OLLAMA", "0") == "1"
         data_dir = Path(env["ORBIT_DATA_DIR"]) if env.get("ORBIT_DATA_DIR") else ROOT / "data" / "organizations"
         return cls(env.get("DATABASE_URL", ""), env.get("ORBIT_TOKEN_KEY", ""), client_id, secret, origin,
                    data=data_dir,
                    ollama_endpoints=tuple(dict.fromkeys((*remote_urls, *local_urls))),
+                   allow_custom_ollama=allow_custom,
                    notifications=NotificationConfig.load(env, origin, ROOT / ".local"))
 
 

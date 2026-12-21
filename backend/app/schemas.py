@@ -1,8 +1,32 @@
+import ipaddress
 import os
 import re
 from typing import Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+def _is_public_https_origin(raw: str) -> bool:
+    parsed = urlsplit(raw)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path
+        or parsed.query
+        or parsed.fragment
+    ):
+        return False
+    host = parsed.hostname.lower()
+    if host == "localhost" or host.endswith(".local"):
+        return False
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return "." in host
+    return not (addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_multicast)
 
 
 class Connection(BaseModel):
@@ -23,7 +47,9 @@ class Connection(BaseModel):
         }
         if raw in configured:
             return raw
-        raise ValueError("Use http://localhost, http://127.0.0.1, or an administrator-enabled HTTPS Ollama URL.")
+        if os.getenv("ORBIT_ALLOW_CUSTOM_OLLAMA", "0") == "1" and _is_public_https_origin(raw):
+            return raw
+        raise ValueError("Use http://localhost, http://127.0.0.1, or an enabled HTTPS Ollama URL.")
 
 
 class ModelInfo(BaseModel):

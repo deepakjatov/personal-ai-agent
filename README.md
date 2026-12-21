@@ -60,9 +60,9 @@ If no models are installed, run `ollama pull gpt-oss:20b` in another terminal an
 - **Trace** follows each request from message submission to model output. First-token time includes model loading. Generation speed uses the evaluation duration reported by Ollama. The timing excludes transit between the browser and FastAPI. Token counts include the supplied context. Some Ollama versions omit some measurements.
 - **Run history** reopens past turns with their model and settings. **Stop** cancels a stream. Regenerate retries the last prompt with the current configuration. Older versions stay in the trace panel under **Prompt and response**. Only the current completed answers enter future model context.
 
-## Files
+## Orbit Storage
 
-Open **Files** in the sidebar or the folder icon beside the paperclip. Drop one or more files, or click **browse**. Each upload is limited to 100 MiB. Orbit keeps the original filename and rejects duplicates. Each workspace has a separate file bucket in `data/organizations/<workspace UUID>/`. All members of that workspace can upload and download files. Subfolders, hidden dotfiles and links are excluded.
+Open **Orbit Storage** in the sidebar or the folder icon beside the paperclip. Drop one or more files, or click **browse**. Each upload is limited to 100 MiB. Orbit keeps the original filename and rejects duplicates. Each workspace has a separate file bucket in `data/organizations/<workspace UUID>/` (override with `ORBIT_DATA_DIR`). All members of that workspace can upload and download files. Subfolders, hidden dotfiles and links are excluded.
 
 | Chat request | Result |
 | --- | --- |
@@ -152,11 +152,23 @@ npm.cmd run dev
 
 For a single web server, run `npm.cmd run build` in `frontend`. Next.js exports the site to `frontend/dist`. Start FastAPI with PostgreSQL and Ollama running. FastAPI serves the exported UI and the API at [port 8000](http://127.0.0.1:8000/) without a separate Node.js server. Set `ORBIT_ORIGIN=http://127.0.0.1:8000` and register the corresponding Google callback for that port first.
 
+## Cloud deployment (Docker / Railway)
+
+The root [Dockerfile](Dockerfile) performs a multi-stage build: Node 22 exports the Next.js frontend to `frontend/dist`, and Python 3.12 runs FastAPI (serving both the UI and `/api/*` from the same origin, plus the Gmail notification worker).
+
+1. Provision PostgreSQL and attach a persistent volume mounted at `/data`.
+2. Set `DATABASE_URL`, `ORBIT_ORIGIN=https://your-domain.example`, `ORBIT_DATA_DIR=/data/organizations`, `ORBIT_TOKEN_KEY`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`.
+3. For Web Push, also set `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `ORBIT_NOTIFICATION_WORKER=1`.
+4. Add `https://your-domain.example/api/auth/google/callback` to your Google OAuth Web client's authorized redirect URIs.
+5. To connect a laptop's local Ollama models to the cloud deployment, run `python start_ollama.py` and set `ORBIT_OLLAMA_URLS` to the printed HTTPS URL.
+
 ### Project structure
 
 ```text
 orbit/
 ├── dev.py                       # Start, stop, restart, and status launcher
+├── start_ollama.py              # Expose local Ollama over HTTPS for cloud Orbit
+├── Dockerfile                   # Multi-stage build (Next.js static export + FastAPI)
 ├── data/                        # Workspace file buckets (ignored by Git except .gitkeep)
 ├── backend/
 │   ├── app/
@@ -165,30 +177,39 @@ orbit/
 │   │   ├── storage.py           # LocalBucket flat file storage
 │   │   ├── database.py          # PostgreSQL, migration runner and configuration
 │   │   ├── auth.py              # Account creation, sessions and membership checks
-│   │   ├── account_gmail.py     # Encrypted user-specific Gmail grants
-│   │   ├── gmail.py             # Gmail REST adapter and legacy local CLI
+│   │   ├── google_grants.py     # Encrypted per-user, per-workspace Google grants
+│   │   ├── account_gmail.py     # Account-scoped Gmail credentials
+│   │   ├── gmail.py             # Gmail REST adapter
+│   │   ├── drive.py             # Google Drive REST adapter (drive.file + drive.readonly)
+│   │   ├── mcp_client.py        # Streamable HTTP MCP client
+│   │   ├── mcp_store.py         # Encrypted MCP server store and AgentTool adapter
+│   │   ├── schema_001..005.sql  # Versioned PostgreSQL migrations
 │   │   ├── api/                 # HTTP routers (one module per domain)
-│   │   │   ├── google.py        # Sign-in, callback and Gmail authorization
+│   │   │   ├── google.py        # OAuth sign-in, callback, Gmail & Drive grants
 │   │   │   ├── accounts.py      # Session, membership and workspace APIs
 │   │   │   ├── chat.py          # /api/health, /api/models, /api/chat
-│   │   │   ├── email.py         # /api/email/* status, connect, search, read
+│   │   │   ├── email.py         # /api/email/* status, connect, search, read, send
+│   │   │   ├── drive.py         # /api/drive/* status, connect, list, upload, download
+│   │   │   ├── mcp.py           # /api/mcp/servers CRUD and refresh
+│   │   │   ├── notifications.py # /api/notifications/* preferences, history, push devices
+│   │   │   ├── gmail_events.py  # Verified Google Pub/Sub webhook wakeup
 │   │   │   └── files.py         # /api/files, /api/files/download
-│   │   ├── agent/               # Orchestration layer (future LangGraph loop)
-│   │   │   └── runner.py        # Turn runner using the tool registry
-│   │   ├── tools/               # Modular agent tools (register new tools in __init__.py)
-│   │   │   ├── base.py          # AgentTool, ToolContext, ToolRegistry
-│   │   │   ├── email.py         # find_emails tool and direct /email commands
-│   │   │   └── files.py         # find_files tool and direct command matching
-│   │   └── providers/           # Model adapters (OllamaProvider, future API providers)
-│   └── tests/                   # Backend unit tests
+│   │   ├── notifications/       # Durable Gmail monitor, classifier, push queue & worker
+│   │   ├── agent/               # Turn orchestration (runner.py)
+│   │   ├── tools/               # Modular agent tools (base, files, email, drive)
+│   │   └── providers/           # Model adapters (OllamaProvider)
+│   └── tests/                   # Backend unit and PostgreSQL integration tests
 └── frontend/
     ├── next.config.ts           # Development API proxy and production static export
-    └── src/
-        ├── app/                 # Next.js root layout, metadata and home page
-        ├── components/          # UI views (Chat, Files, Trace, Controls, Dialogs)
-        ├── hooks/               # Model discovery and workspace state
-        ├── lib/                 # API client, stream decoder, types, prompts
-        └── styles/              # Modular CSS
+    ├── public/                  # PWA manifest, service worker, offline page & icons
+    ├── src/
+    │   ├── app/                 # Next.js root layout, metadata and home page
+    │   ├── components/          # Chat, Orbit Storage, Integrations, MCP, Trace, Dialogs
+    │   ├── features/            # Notifications UI/push and PWA install helpers
+    │   ├── hooks/               # Model discovery and workspace state
+    │   ├── lib/                 # API client, stream decoder, types, MCP catalog
+    │   └── styles/              # Modular CSS
+    └── tests/                   # Frontend unit tests
 ```
 
 To add a new agent tool, define an `AgentTool` in a new file under `backend/app/tools/` and register it in `TOOLS` inside `backend/app/tools/__init__.py`.
@@ -206,4 +227,4 @@ To add a new agent tool, define an `AgentTool` in a new file under `backend/app/
 | `frontend/src/hooks/` | Model discovery and account-scoped chat and settings state. `lib/session.ts` handles server persistence. |
 | `frontend/src/components/Trace.tsx` | Renders run stages and usage. Extend the event types and view together when adding tools. |
 
-LangGraph, MCP tools and WhatsApp are future work. An authenticated messaging webhook could call the same runner without using the web frontend.
+LangGraph, cloud LLM providers and messaging channels (e.g., WhatsApp) are future work. An authenticated messaging webhook could call the same runner without using the web frontend.

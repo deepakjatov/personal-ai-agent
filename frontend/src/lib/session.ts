@@ -4,6 +4,7 @@ export interface Account {
   authenticated: true
   session: string
   endpoints: string[]
+  custom_ollama?: boolean
   user: { id: string; name: string; email: string }
   organization: {id: string; name: string; role: string; plan: string}
   memberships: {id: string; name: string; role: string}[]

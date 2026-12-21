@@ -8,7 +8,11 @@ import { workspaceWriter, type Account, type Snapshot } from '../lib/session'
 export function useWorkspace(account: Account, initial: Snapshot) {
   const [settings, setSettings] = useState<Settings>(() => ({
     ...defaults, ...initial.settings, options: {...defaults.options, ...initial.settings.options},
-    endpoint: account.endpoints.find(value => value === initial.settings.endpoint) ?? account.endpoints[0],
+    endpoint: (
+      account.custom_ollama && initial.settings.endpoint?.startsWith('https://')
+        ? initial.settings.endpoint
+        : account.endpoints.find(value => value === initial.settings.endpoint) ?? account.endpoints[0]
+    ),
   }))
   const [chats, setChats] = useState<Conversation[]>(() => restore(initial.chats))
   const [selected, select] = useState<string | null>(initial.current)

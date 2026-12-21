@@ -25,6 +25,7 @@ def session(request: Request):
     return {
         "authenticated": True, "session": user.session_id,
         "endpoints": request.app.state.config.ollama_endpoints,
+        "custom_ollama": request.app.state.config.allow_custom_ollama,
         "user": {"id": user.user_id, "name": user.name, "email": user.email},
         "organization": {"id": user.organization_id, "name": user.organization, "role": user.role, "plan": user.plan},
         "memberships": [dict(m) for m in memberships],

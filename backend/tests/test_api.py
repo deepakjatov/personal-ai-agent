@@ -108,6 +108,27 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         await self.client.post("/api/models", json={"endpoint": "http://localhost:1234/"})
         self.assertEqual(str(self.requests[0].url), "http://127.0.0.1:1234/api/tags")
 
+    async def test_custom_https_ollama_validates_ssrf_when_enabled(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"ORBIT_ALLOW_CUSTOM_OLLAMA": "1"}):
+            for bad in (
+                "http://example.org",
+                "https://localhost",
+                "https://127.0.0.1",
+                "https://169.254.169.254",
+                "https://10.0.0.5",
+                "https://user:pass@ollama.example.org",
+                "https://ollama.example.org/api",
+            ):
+                with self.subTest(bad=bad):
+                    res = await self.client.post("/api/models", json={"endpoint": bad})
+                    self.assertEqual(res.status_code, 422)
+            from app.schemas import Connection
+            self.assertEqual(
+                Connection(endpoint="https://demo-tunnel.trycloudflare.com/").endpoint,
+                "https://demo-tunnel.trycloudflare.com",
+            )
+
     async def test_invalid_inputs_never_reach_provider(self):
         for changes in ({"messages": []}, {"messages": [{"role": "user", "content": "  "}]},
                         {"options": {"temperature": 3}}, {"options": {"foo": 10}},
