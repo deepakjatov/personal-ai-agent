@@ -1,7 +1,5 @@
 import {
   Bell,
-  ChevronsUpDown,
-  Cloud,
   Cpu,
   Folder,
   MessageSquare,
@@ -11,14 +9,12 @@ import {
   X,
 } from 'lucide-react'
 import { AccountMenu } from './AccountMenu'
-import type { Connection } from '../hooks/useModels'
 import type { Workspace } from '../hooks/useWorkspace'
-import { PROVIDER_LABELS, type Dialog } from '../lib/types'
-import { IconButton, Llama } from './Ui'
+import type { Dialog } from '../lib/types'
+import { IconButton } from './Ui'
 
 interface Props {
   ws: Workspace
-  connection: Connection
   activeDialog: Dialog
   unread: number
   openChat: () => void
@@ -27,8 +23,7 @@ interface Props {
   visible: boolean
 }
 
-export function Sidebar({ ws, connection, activeDialog, unread, openChat, modal, hide, visible }: Props) {
-  const status = connection.error ? 'Offline' : connection.loading ? 'Connecting' : 'Connected'
+export function Sidebar({ ws, activeDialog, unread, openChat, modal, hide, visible }: Props) {
   const chatActive = !activeDialog
 
   return <>
@@ -64,11 +59,6 @@ export function Sidebar({ ws, connection, activeDialog, unread, openChat, modal,
       <div className="sidebar-footer">
         <button className={'nav-btn' + (activeDialog === 'settings' ? ' active' : '')} onClick={() => modal('settings')}>
           <Settings />Settings
-        </button>
-        <button className="server" onClick={() => modal('providers')} title="Manage model providers">
-          <span className="server-logo">{ws.settings.provider === 'ollama' ? <Llama /> : <Cloud size={18} />}</span>
-          <span>{PROVIDER_LABELS[ws.settings.provider]}<small><i className={'dot ' + status.toLowerCase()} />{status}</small></span>
-          <ChevronsUpDown />
         </button>
         <AccountMenu ws={ws} />
       </div>

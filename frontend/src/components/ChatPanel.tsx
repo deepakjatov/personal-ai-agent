@@ -3,7 +3,7 @@ import {
   Ellipsis,
   History,
   MessageSquare,
-  PanelLeftClose,
+  MessagesSquare,
   Pencil,
   Search,
   SquarePen,
@@ -32,37 +32,37 @@ export function ChatPanel({ ws, open, closePanel, navigate, modal }: Props) {
   if (!open) return null
 
   return <>
-    <button className="overlay chat-panel-overlay" aria-label="Close chat panel" onClick={closePanel} />
-    <section className="chat-panel" aria-label="Chat workspace">
-      <div className="chat-panel-head">
-        <strong>Chat</strong>
-        <IconButton className="desktop-only" icon={PanelLeftClose} label="Hide chat panel" onClick={closePanel} />
-        <IconButton className="mobile-only" icon={X} label="Close chat panel" onClick={closePanel} />
-      </div>
+    <aside className="inspector" aria-label="Chats">
+      <header>
+        <MessagesSquare />
+        <h2>Chats</h2>
+        <IconButton icon={X} label="Close chats" onClick={closePanel} />
+      </header>
+      <div className="panel-body chat-panel-body">
+        <button className="new-chat" onClick={() => navigate(null)}>
+          <SquarePen />New chat <kbd>Ctrl ⇧ O</kbd>
+        </button>
 
-      <button className="new-chat" onClick={() => navigate(null)}>
-        <SquarePen />New chat <kbd>Ctrl ⇧ O</kbd>
-      </button>
+        <div className="chat-panel-tools">
+          <button onClick={() => modal('search')}><Search />Search chats<kbd>Ctrl K</kbd></button>
+          <button onClick={() => modal('prompts')}><BookOpen />Prompt library</button>
+          <button onClick={() => modal('history')}><History />Run history</button>
+        </div>
 
-      <div className="chat-panel-tools">
-        <button onClick={() => modal('search')}><Search />Search chats<kbd>Ctrl K</kbd></button>
-        <button onClick={() => modal('prompts')}><BookOpen />Prompt library</button>
-        <button onClick={() => modal('history')}><History />Run history</button>
-      </div>
-
-      <div className="recents">
-        <h3>Recent chats</h3>
-        <div className="scroll-list">
-          {!ws.chats.length && <p className="empty-note">No chats yet</p>}
-          {ws.chats.map(c => <div key={c.id} className={'recent' + (c.id === ws.current?.id ? ' active' : '')}>
-            <button onClick={() => navigate(c.id)} title={c.title}>
-              <MessageSquare /><span>{c.title}</span>
-            </button>
-            <IconButton icon={Ellipsis} label="Chat options" onClick={() => { setEditing(c); setTitle(c.title) }} />
-          </div>)}
+        <div className="recents">
+          <h3>Recent chats</h3>
+          <div className="scroll-list">
+            {!ws.chats.length && <p className="empty-note">No chats yet</p>}
+            {ws.chats.map(c => <div key={c.id} className={'recent' + (c.id === ws.current?.id ? ' active' : '')}>
+              <button onClick={() => navigate(c.id)} title={c.title}>
+                <MessageSquare /><span>{c.title}</span>
+              </button>
+              <IconButton icon={Ellipsis} label="Chat options" onClick={() => { setEditing(c); setTitle(c.title) }} />
+            </div>)}
+          </div>
         </div>
       </div>
-    </section>
+    </aside>
 
     {editing && <Modal title={confirm ? 'Delete chat?' : 'Chat options'} close={closeModal}>
       {confirm ? <><p>Remove “{editing.title}” and its run history from this workspace?</p>

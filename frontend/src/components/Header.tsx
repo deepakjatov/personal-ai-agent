@@ -15,14 +15,12 @@ interface Props {
   toggle: (panel: Panel) => void
   openSidebar: () => void
   collapsed: boolean
-  chatPanelOpen: boolean
-  toggleChatPanel: () => void
   settings: () => void
   openAlerts: () => void
   unread: number
 }
 
-export function Header({provider, model, connection, choose, chooseProvider, panel, toggle, openSidebar, collapsed, chatPanelOpen, toggleChatPanel, settings, openAlerts, unread}: Props) {
+export function Header({provider, model, connection, choose, chooseProvider, panel, toggle, openSidebar, collapsed, settings, openAlerts, unread}: Props) {
   const [open, setOpen] = useState(false)
   const [keyStates, setKeyStates] = useState<Partial<Record<CloudProviderId, ProviderKeyStatus>>>({})
   const root = useRef<HTMLDivElement>(null)
@@ -54,16 +52,6 @@ export function Header({provider, model, connection, choose, chooseProvider, pan
   return <header className="topbar">
     <IconButton className="mobile-only" icon={Menu} label="Open menu" onClick={openSidebar} />
     {collapsed && <IconButton icon={PanelLeft} className="desktop-only" label="Show sidebar" onClick={openSidebar} />}
-    <button
-      className={'chat-toggle' + (chatPanelOpen ? ' active' : '')}
-      title="Toggle chat panel"
-      aria-label="Toggle chat panel"
-      aria-pressed={chatPanelOpen}
-      onClick={toggleChatPanel}
-    >
-      <MessagesSquare size={16} />
-      <span>Chats</span>
-    </button>
     <div ref={root} className="model-wrap">
       <button className="model-btn" aria-label="Select model" aria-expanded={open} onClick={() => setOpen(!open)}>
         {provider === 'ollama' ? <Llama /> : <Cloud size={16} />}
@@ -97,6 +85,9 @@ export function Header({provider, model, connection, choose, chooseProvider, pan
     <div className="toolbar">
       <button className="alert-bell" title="Alerts" aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'} onClick={openAlerts}>
         <Bell />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}
+      </button>
+      <button title="Toggle chat panel" aria-label="Toggle chat panel" aria-pressed={panel === 'chats'} onClick={() => toggle('chats')}>
+        <MessagesSquare /><span>Chats</span>
       </button>
       <button title="Run trace" aria-label="Run trace" aria-pressed={panel === 'trace'} onClick={() => toggle('trace')}>
         <Activity /><span>Trace</span>

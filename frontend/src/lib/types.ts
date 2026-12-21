@@ -296,5 +296,5 @@ export interface Turn {
 }
 
 export interface Conversation { id: string; title: string; turns: Turn[] }
-export type Panel = 'config' | 'trace' | null
+export type Panel = 'chats' | 'config' | 'trace' | null
 export type Dialog = 'alerts' | 'integrations' | 'providers' | 'settings' | 'search' | 'history' | 'prompts' | 'system' | 'files' | null
