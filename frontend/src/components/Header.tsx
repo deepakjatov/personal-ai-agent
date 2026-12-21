@@ -1,4 +1,4 @@
-import { Bell, Check, ChevronDown, Cloud, MessagesSquare, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
+import { Bell, Check, ChevronDown, Cloud, MessageSquare, MessagesSquare, Mic, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Connection } from '../hooks/useModels'
 import { getProviderKeys } from '../lib/api'
@@ -11,6 +11,8 @@ interface Props {
   connection: Connection
   choose: (model: string) => void
   chooseProvider: (provider: ProviderId) => void
+  mode: 'chat' | 'voice'
+  setMode: (mode: 'chat' | 'voice') => void
   panel: Panel
   toggle: (panel: Panel) => void
   openSidebar: () => void
@@ -20,7 +22,7 @@ interface Props {
   unread: number
 }
 
-export function Header({provider, model, connection, choose, chooseProvider, panel, toggle, openSidebar, collapsed, settings, openAlerts, unread}: Props) {
+export function Header({provider, model, connection, choose, chooseProvider, mode, setMode, panel, toggle, openSidebar, collapsed, settings, openAlerts, unread}: Props) {
   const [open, setOpen] = useState(false)
   const [keyStates, setKeyStates] = useState<Partial<Record<CloudProviderId, ProviderKeyStatus>>>({})
   const root = useRef<HTMLDivElement>(null)
@@ -82,6 +84,14 @@ export function Header({provider, model, connection, choose, chooseProvider, pan
       </div>}
     </div>
     {!error && model && <span className="local-badge">{provider === 'ollama' ? 'Local' : label}</span>}
+    <div className="mode-switch" role="tablist" aria-label="Interaction mode">
+      <button type="button" role="tab" aria-selected={mode === 'chat'} className={mode === 'chat' ? 'active' : ''} onClick={() => setMode('chat')}>
+        <MessageSquare /><span>Chat</span>
+      </button>
+      <button type="button" role="tab" aria-selected={mode === 'voice'} className={mode === 'voice' ? 'active' : ''} onClick={() => setMode('voice')}>
+        <Mic /><span>Voice</span>
+      </button>
+    </div>
     <div className="toolbar">
       <button className="alert-bell" title="Alerts" aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'} onClick={openAlerts}>
         <Bell />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}

@@ -9,6 +9,7 @@ import '../styles/files.css'
 import '../styles/auth.css'
 import '../styles/integrations.css'
 import '../styles/notifications.css'
+import '../styles/voice.css'
 
 export const metadata: Metadata = {
   title: 'Orbit - Personal AI',

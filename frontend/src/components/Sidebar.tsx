@@ -4,7 +4,7 @@ import {
   ChevronRight,
   Cpu,
   Folder,
-  MessageSquare,
+  Home,
   Plug,
   Settings,
   Wrench,
@@ -52,8 +52,8 @@ export function Sidebar({ ws, activePage, unread, selectPage, hide, collapsed, t
 
       <nav className="modules-nav" aria-label="Main modules">
         <span className="nav-section">Workspace</span>
-        <button title="Chat" aria-label="Chat" className={activePage === 'chat' ? 'active' : ''} aria-current={activePage === 'chat' ? 'page' : undefined} onClick={() => selectPage('chat')}>
-          <MessageSquare /><span>Chat</span>
+        <button title="Home" aria-label="Home" className={activePage === 'chat' ? 'active' : ''} aria-current={activePage === 'chat' ? 'page' : undefined} onClick={() => selectPage('chat')}>
+          <Home /><span>Home</span>
         </button>
         <button title="Orbit Storage" aria-label="Orbit Storage" className={activePage === 'files' ? 'active' : ''} aria-current={activePage === 'files' ? 'page' : undefined} onClick={() => selectPage('files')}>
           <Folder /><span>Orbit Storage</span>

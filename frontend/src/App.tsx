@@ -7,6 +7,7 @@ import { Composer } from './components/Composer'
 import { Controls } from './components/Controls'
 import { Messages } from './components/Messages'
 import { HomeView } from './components/HomeView'
+import { VoiceView } from './components/VoiceView'
 import { Trace } from './components/Trace'
 import { Dialogs, Preferences } from './components/Dialogs'
 import { Integrations } from './components/Integrations'
@@ -48,6 +49,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
     }
   })
   const [notice, setNotice] = useState(integrationNotice)
+  const [mode, setMode] = useState<'chat' | 'voice'>('chat')
   const [panel, setPanel] = useState<Panel>(null)
   const [traceId, setTraceId] = useState<string>()
   const [draft, setDraft] = useState('')
@@ -146,11 +148,14 @@ export default function App({account, initial, integrationNotice}: {account: Acc
         <Header provider={settings.provider} model={model} connection={connection}
           choose={model => ws.patch({model})}
           chooseProvider={provider => ws.patch({provider})}
+          mode={mode} setMode={setMode}
           openAlerts={() => openPage('alerts')} unread={alerts.count}
           panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => openPage('providers')}
           collapsed={false} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
         {ws.saveError && <div role="alert" className="notice">{ws.saveError}<button onClick={() => void ws.flush()}>Retry</button></div>}
-        {current ? <>
+        {mode === 'voice' ? (
+          <VoiceView ws={ws} model={model} send={text => send(text)} />
+        ) : current ? <>
           <Messages key={current.id} turns={current.turns} canRetry={!ws.busyId && !!model}
             settings={{ provider: settings.provider, endpoint: settings.endpoint, model, options: settings.options }}
             updateDraft={ws.updateDraft}
