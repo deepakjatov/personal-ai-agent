@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Cpu, Folder, LockKeyhole, Menu, Plug, Settings as SettingsIcon } from 'lucide-react'
+import { Bell, Cpu, Folder, LockKeyhole, Menu, Plug, Settings as SettingsIcon, Wrench } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { ChatPanel } from './components/ChatPanel'
 import { Header } from './components/Header'
@@ -11,6 +11,7 @@ import { Trace } from './components/Trace'
 import { Dialogs, Preferences } from './components/Dialogs'
 import { Integrations } from './components/Integrations'
 import { ModelProviders } from './components/ModelProviders'
+import { ToolsPage } from './components/ToolsPage'
 import { Files } from './components/Files'
 import { IconButton } from './components/Ui'
 import { AlertCenter } from './features/notifications/AlertCenter'
@@ -26,6 +27,7 @@ const PAGE_META: Record<Exclude<Page, 'chat'>, { title: string; subtitle: string
   files: { title: 'Orbit Storage', subtitle: 'Workspace files, uploads, and text attachments for chat', Icon: Folder },
   alerts: { title: 'Alerts', subtitle: 'Inbox monitoring, job alerts, and notification preferences', Icon: Bell },
   providers: { title: 'Model providers', subtitle: 'Local Ollama tunnel and encrypted workspace cloud API keys', Icon: Cpu },
+  tools: { title: 'Tools', subtitle: 'All built-in and MCP agent tools with live availability and schemas', Icon: Wrench },
   integrations: { title: 'Integrations', subtitle: 'Connected Google services and Streamable HTTP MCP servers', Icon: Plug },
   settings: { title: 'Settings', subtitle: 'Appearance, agent tool permissions, and workspace preferences', Icon: SettingsIcon },
 }
@@ -187,6 +189,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
           {page === 'alerts' && <AlertCenter asPage close={() => openPage('chat')} connect={() => openPage('integrations')}
             onCount={alerts.setCount} revision={alerts.revision} />}
           {page === 'providers' && <ModelProviders asPage ws={ws} close={() => openPage('chat')} refresh={connection.refresh} />}
+          {page === 'tools' && <ToolsPage ws={ws} openPage={openPage} />}
           {page === 'integrations' && <Integrations asPage ws={ws} notice={notice} close={() => {
             setNotice(undefined)
             openPage('chat')

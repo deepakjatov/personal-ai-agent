@@ -257,8 +257,8 @@ footer svg.lucide { width: 13px; height: 13px; }
 }
 .notice button { color: var(--accent); }
 .messages { flex: 1; overflow: auto; padding-block: 25px 36px; }
-article { display: flex; flex-direction: column; gap: 26px; }
-article + article { margin-top: 32px; }
+.messages article { display: flex; flex-direction: column; gap: 26px; }
+.messages article + article { margin-top: 32px; }
 .question {
   background: var(--elevated); font-size: 15px; line-height: 1.65; white-space: pre-wrap; border-radius: 19px 19px 4px 19px;
   padding: 11px 18px; max-width: 85%; align-self: flex-end; word-break: break-word;

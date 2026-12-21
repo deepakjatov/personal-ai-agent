@@ -7,6 +7,7 @@ import {
   MessageSquare,
   Plug,
   Settings,
+  Wrench,
   X,
 } from 'lucide-react'
 import { AccountMenu } from './AccountMenu'
@@ -64,6 +65,9 @@ export function Sidebar({ ws, activePage, unread, selectPage, hide, collapsed, t
         <span className="nav-section">Platform</span>
         <button title="Model providers" aria-label="Model providers" className={activePage === 'providers' ? 'active' : ''} aria-current={activePage === 'providers' ? 'page' : undefined} onClick={() => selectPage('providers')}>
           <Cpu /><span>Model providers</span>
+        </button>
+        <button title="Tools" aria-label="Tools" className={activePage === 'tools' ? 'active' : ''} aria-current={activePage === 'tools' ? 'page' : undefined} onClick={() => selectPage('tools')}>
+          <Wrench /><span>Tools</span>
         </button>
         <button title="Integrations" aria-label="Integrations" className={activePage === 'integrations' ? 'active' : ''} aria-current={activePage === 'integrations' ? 'page' : undefined} onClick={() => selectPage('integrations')}>
           <Plug /><span>Integrations</span>

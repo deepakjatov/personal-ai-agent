@@ -1,5 +1,5 @@
 import { apiFetch } from './session'
-import type { CloudProviderId, EmailActionResult, EmailDetail, Model, ProviderId, ProviderKeyStatus, Settings, StreamEvent } from './types'
+import type { AgentToolsResponse, CloudProviderId, EmailActionResult, EmailDetail, Model, ProviderId, ProviderKeyStatus, Settings, StreamEvent } from './types'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -48,6 +48,8 @@ export const saveProviderKey = (provider: CloudProviderId, apiKey: string) =>
 
 export const deleteProviderKey = (provider: CloudProviderId) =>
   requestJson<ProviderKeyStatus>('providers/' + provider, { method: 'DELETE' })
+
+export const listAgentTools = () => requestJson<AgentToolsResponse>('tools')
 
 export async function* decodeEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<StreamEvent> {
   const reader = body.getReader()

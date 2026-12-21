@@ -296,6 +296,34 @@ export interface Turn {
 }
 
 export interface Conversation { id: string; title: string; turns: Turn[] }
-export type Page = 'chat' | 'files' | 'alerts' | 'providers' | 'integrations' | 'settings'
+export interface AgentToolInfo {
+  name: string
+  source: 'storage' | 'gmail' | 'drive' | 'mcp' | string
+  source_label: string
+  access: 'read' | 'draft' | 'external' | string
+  description: string
+  parameters: {
+    type?: string
+    properties?: Record<string, { type?: string | string[]; description?: string; enum?: string[]; minimum?: number; maximum?: number }>
+    required?: string[]
+  }
+  available: boolean
+  supports_direct: boolean
+  kind: 'builtin' | 'mcp'
+}
+
+export interface AgentToolsResponse {
+  tools: AgentToolInfo[]
+  summary: {
+    total: number
+    available: number
+    builtin: number
+    mcp: number
+    gmail_connected: boolean
+    drive_connected: boolean
+  }
+}
+
+export type Page = 'chat' | 'files' | 'alerts' | 'providers' | 'tools' | 'integrations' | 'settings'
 export type Panel = 'chats' | 'config' | 'trace' | null
 export type Dialog = 'alerts' | 'integrations' | 'providers' | 'settings' | 'search' | 'history' | 'prompts' | 'system' | 'files' | null
