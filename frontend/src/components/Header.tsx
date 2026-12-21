@@ -1,7 +1,8 @@
 import { Bell, Check, ChevronDown, Cloud, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Connection } from '../hooks/useModels'
-import { PROVIDER_LABELS, PROVIDERS, type Panel, type ProviderId } from '../lib/types'
+import { getProviderKeys } from '../lib/api'
+import { PROVIDER_LABELS, PROVIDERS, type CloudProviderId, type Panel, type ProviderId, type ProviderKeyStatus } from '../lib/types'
 import { IconButton, Llama } from './Ui'
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
 
 export function Header({provider, model, connection, choose, chooseProvider, panel, toggle, openSidebar, collapsed, settings, openAlerts, unread}: Props) {
   const [open, setOpen] = useState(false)
+  const [keyStates, setKeyStates] = useState<Partial<Record<CloudProviderId, ProviderKeyStatus>>>({})
   const root = useRef<HTMLDivElement>(null)
   const {models, error, loading, refresh} = connection
   const label = PROVIDER_LABELS[provider]
@@ -36,6 +38,17 @@ export function Header({provider, model, connection, choose, chooseProvider, pan
       document.removeEventListener('keydown', escape)
     }
   }, [])
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    getProviderKeys().then(res => {
+      if (!active) return
+      const map: Partial<Record<CloudProviderId, ProviderKeyStatus>> = {}
+      for (const item of res.providers) map[item.provider] = item
+      setKeyStates(map)
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [open])
   return <header className="topbar">
     <IconButton className="mobile-only" icon={Menu} label="Open menu" onClick={openSidebar} />
     {collapsed && <IconButton icon={PanelLeft} className="desktop-only" label="Show sidebar" onClick={openSidebar} />}
@@ -46,12 +59,14 @@ export function Header({provider, model, connection, choose, chooseProvider, pan
         <ChevronDown size={15} />
       </button>
       {open && <div className="model-menu popup">
-        <div className="provider-tabs" role="tablist" aria-label="Model provider">
-          {PROVIDERS.map(id => <button key={id} type="button" role="tab" aria-selected={id === provider}
-            className={'provider-tab' + (id === provider ? ' active' : '')}
-            onClick={() => chooseProvider(id)}>
-            {PROVIDER_LABELS[id]}
-          </button>)}
+        <div className="provider-select-wrap">
+          <label htmlFor="orbit-provider-select">Provider</label>
+          <select id="orbit-provider-select" aria-label="Model provider" value={provider}
+            onChange={e => chooseProvider(e.target.value as ProviderId)}>
+            {PROVIDERS.map(id => <option key={id} value={id}>
+              {PROVIDER_LABELS[id]}{id === 'ollama' ? ' (Local)' : keyStates[id]?.configured ? ' · Connected' : ' · Add key'}
+            </option>)}
+          </select>
         </div>
         <div className="row"><b>{label} models</b><IconButton className={loading ? 'spin' : ''} icon={RefreshCw} label="Refresh models" onClick={refresh} /></div>
         {models.map(m => <button key={m.name} onClick={() => {choose(m.name); setOpen(false)}}>
@@ -62,7 +77,7 @@ export function Header({provider, model, connection, choose, chooseProvider, pan
           ? 'No chat models found. Run ollama pull gpt-oss:20b to install one.'
           : `No ${label} chat models available.`)}</p>}
         <button className="menu-footer" onClick={() => {setOpen(false); settings()}}>
-          {provider === 'ollama' ? 'Connection settings' : `${label} API key settings`}
+          Manage model providers
         </button>
       </div>}
     </div>

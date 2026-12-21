@@ -9,6 +9,7 @@ import { Orb } from './components/Orb'
 import { Trace } from './components/Trace'
 import { Dialogs } from './components/Dialogs'
 import { Integrations } from './components/Integrations'
+import { ModelProviders } from './components/ModelProviders'
 import { Files } from './components/Files'
 import { AlertCenter } from './features/notifications/AlertCenter'
 import { useAlerts } from './features/notifications/useAlerts'
@@ -92,7 +93,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
         choose={model => ws.patch({model})}
         chooseProvider={provider => ws.patch({provider})}
         openAlerts={alerts.open} unread={alerts.count}
-        panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => setDialog('settings')}
+        panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => setDialog('providers')}
         collapsed={collapsed} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
       {ws.saveError && <div role="alert" className="notice">{ws.saveError}<button onClick={() => void ws.flush()}>Retry</button></div>}
       {current ? <>
@@ -120,6 +121,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
     {panel === 'trace' && <Trace turns={current?.turns ?? []} selected={traceId} select={setTraceId} close={() => setPanel(null)} />}
     {dialog === 'alerts' ? <AlertCenter close={() => setDialog(null)} connect={() => setDialog('integrations')}
       onCount={alerts.setCount} revision={alerts.revision} /> :
+      dialog === 'providers' ? <ModelProviders ws={ws} close={() => setDialog(null)} refresh={connection.refresh} /> :
       dialog === 'integrations' ? <Integrations ws={ws} notice={notice} close={() => {
       setNotice(undefined)
       setDialog(null)

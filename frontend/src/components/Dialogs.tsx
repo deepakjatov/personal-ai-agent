@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Check, KeyRound, LoaderCircle, Plug, Search, MessageSquare, Activity, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Check, Cpu, KeyRound, LoaderCircle, Plug, Search, MessageSquare, Activity, Trash2 } from 'lucide-react'
 import type { Workspace } from '../hooks/useWorkspace'
 import { defaults, PROVIDER_LABELS, PROVIDERS, type CloudProviderId, type Dialog, type ProviderId, type ProviderKeyStatus, type Settings } from '../lib/types'
 import { duration } from '../lib/chat'
 import { Integrations } from './Integrations'
+import { ModelProviders } from './ModelProviders'
 import { deleteProviderKey, getProviderKeys, listModels, saveProviderKey } from '../lib/api'
 import { prompts } from '../lib/prompts'
 import { Modal, Toggle } from './Ui'
@@ -83,6 +84,7 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
   const [message, setMessage] = useState('')
   const [success, setSuccess] = useState(false)
   const [integrations, showIntegrations] = useState(false)
+  const [providers, showProviders] = useState(false)
   const patch = (values: Partial<Settings>) => setDraft(prev => ({...prev, ...values}))
 
   useEffect(() => {
@@ -97,6 +99,7 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
   }, [])
 
   if (integrations) return <Integrations ws={ws} close={() => showIntegrations(false)} />
+  if (providers) return <ModelProviders ws={ws} close={() => showProviders(false)} refresh={refresh} />
 
   const activeProvider: ProviderId = draft.provider
   const cloudProvider = activeProvider === 'ollama' ? null : activeProvider
@@ -242,6 +245,9 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <small>Search and read text files uploaded through Orbit (read-only).</small>
       <Toggle label="Let the agent use MCP tools" value={draft.mcpTools} change={v => patch({mcpTools:v})} />
       <small>Call tools you explicitly enable on connected MCP servers in Integrations.</small>
+      <button type="button" className="outlined manage-integrations" onClick={() => showProviders(true)}>
+        <Cpu />Manage model providers
+      </button>
       <button type="button" className="outlined manage-integrations" onClick={() => showIntegrations(true)}>
         <Plug />Manage integrations
       </button>
