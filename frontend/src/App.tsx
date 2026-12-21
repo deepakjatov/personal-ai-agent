@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Cpu, Folder, LockKeyhole, Menu, PanelLeft, Plug, Settings as SettingsIcon } from 'lucide-react'
+import { Bell, Cpu, Folder, LockKeyhole, Menu, Plug, Settings as SettingsIcon } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { ChatPanel } from './components/ChatPanel'
 import { Header } from './components/Header'
@@ -134,6 +134,8 @@ export default function App({account, initial, integrationNotice}: {account: Acc
       activePage={page}
       unread={alerts.count}
       visible={menu}
+      collapsed={collapsed}
+      toggleCollapse={() => collapse(v => !v)}
       selectPage={openPage}
       hide={() => { if (matchMedia('(max-width: 800px)').matches) showMenu(false); else collapse(true) }}
     />
@@ -144,7 +146,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
           chooseProvider={provider => ws.patch({provider})}
           openAlerts={() => openPage('alerts')} unread={alerts.count}
           panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => openPage('providers')}
-          collapsed={collapsed} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
+          collapsed={false} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
         {ws.saveError && <div role="alert" className="notice">{ws.saveError}<button onClick={() => void ws.flush()}>Retry</button></div>}
         {current ? <>
           <Messages key={current.id} turns={current.turns} canRetry={!ws.busyId && !!model}
@@ -166,7 +168,6 @@ export default function App({account, initial, integrationNotice}: {account: Acc
       </> : pageMeta && <>
         <header className="topbar module-topbar">
           <IconButton className="mobile-only" icon={Menu} label="Open menu" onClick={() => showMenu(true)} />
-          {collapsed && <IconButton icon={PanelLeft} className="desktop-only" label="Show sidebar" onClick={() => collapse(false)} />}
           <div className="module-topbar-title">
             <pageMeta.Icon size={18} className="accent" />
             <div>
