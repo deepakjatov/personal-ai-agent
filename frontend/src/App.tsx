@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
+import { ChatPanel } from './components/ChatPanel'
 import { Header } from './components/Header'
 import { Composer } from './components/Composer'
 import { Controls } from './components/Controls'
@@ -37,6 +38,11 @@ export default function App({account, initial, integrationNotice}: {account: Acc
   const input = useRef<HTMLTextAreaElement>(null)
   const [collapsed, collapse] = useState(false)
   const [menu, showMenu] = useState(false)
+  const [chatPanel, setChatPanel] = useState(true)
+
+  useEffect(() => {
+    if (matchMedia('(max-width: 1050px)').matches) setChatPanel(false)
+  }, [])
 
   function navigate(id: string | null, turnId?: string) {
     select(id)
@@ -45,6 +51,7 @@ export default function App({account, initial, integrationNotice}: {account: Acc
     setAttachment(undefined)
     setDraftId(value => value + 1)
     showMenu(false)
+    if (matchMedia('(max-width: 1050px)').matches) setChatPanel(false)
     setTraceId(turnId)
     if (turnId) setPanel('trace')
     else if (id === null || matchMedia('(max-width: 1100px)').matches) setPanel(null)
@@ -85,16 +92,31 @@ export default function App({account, initial, integrationNotice}: {account: Acc
     file={attachment} setFile={setAttachment} library={() => setDialog('files')}
     model={model} system={() => setDialog('system')} send={send} draft={draft} setDraft={setDraft} />
   return <div className={'app ' + settings.theme + (collapsed ? ' collapsed' : '')}>
-    <Sidebar ws={ws} connection={connection} navigate={navigate} visible={menu}
-      modal={name => {setDialog(name); showMenu(false)}}
-      hide={() => {if (matchMedia('(max-width: 800px)').matches) showMenu(false); else collapse(true)}} />
+    <Sidebar
+      ws={ws}
+      connection={connection}
+      activeDialog={dialog}
+      unread={alerts.count}
+      visible={menu}
+      openChat={() => { setDialog(null); setChatPanel(true); showMenu(false) }}
+      modal={name => { setDialog(name); showMenu(false) }}
+      hide={() => { if (matchMedia('(max-width: 800px)').matches) showMenu(false); else collapse(true) }}
+    />
+    <ChatPanel
+      ws={ws}
+      open={chatPanel}
+      closePanel={() => setChatPanel(false)}
+      navigate={navigate}
+      modal={name => { setDialog(name); if (matchMedia('(max-width: 1050px)').matches) setChatPanel(false) }}
+    />
     <main>
       <Header provider={settings.provider} model={model} connection={connection}
         choose={model => ws.patch({model})}
         chooseProvider={provider => ws.patch({provider})}
         openAlerts={alerts.open} unread={alerts.count}
         panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => setDialog('providers')}
-        collapsed={collapsed} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
+        collapsed={collapsed} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}}
+        chatPanelOpen={chatPanel} toggleChatPanel={() => setChatPanel(open => !open)} />
       {ws.saveError && <div role="alert" className="notice">{ws.saveError}<button onClick={() => void ws.flush()}>Retry</button></div>}
       {current ? <>
         <Messages key={current.id} turns={current.turns} canRetry={!ws.busyId && !!model}
