@@ -15,6 +15,27 @@ from app.notifications.config import NotificationConfig
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def _parse_ollama_url(raw: str) -> str:
+    value = raw.strip().rstrip("/")
+    parsed = urlsplit(value)
+    if (
+        not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or parsed.path
+        or not (
+            parsed.scheme == "https"
+            or (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"})
+        )
+    ):
+        raise RuntimeError("ORBIT_OLLAMA_URLS entries must be HTTPS origins or HTTP on loopback.")
+    host = "127.0.0.1" if parsed.scheme == "http" and parsed.hostname == "localhost" else parsed.hostname
+    port = f":{parsed.port}" if parsed.port else ""
+    return f"{parsed.scheme}://{host}{port}"
+
+
 @dataclass(frozen=True)
 class Config:
     database_url: str = field(repr=False)
@@ -56,11 +77,18 @@ class Config:
             if len(files) == 1:
                 web = json.loads(files[0].read_text(encoding="utf-8")).get("web", {})
                 client_id, secret = web.get("client_id", ""), web.get("client_secret", "")
-        ports = tuple(dict.fromkeys(int(port) for port in env.get("ORBIT_OLLAMA_PORTS", "11434").split(",")))
+        remote_raw = env.get("ORBIT_OLLAMA_URLS", "")
+        remote_urls = tuple(
+            dict.fromkeys(_parse_ollama_url(u) for u in remote_raw.split(",") if u.strip())
+        )
+        ports = tuple(dict.fromkeys(int(port) for port in env.get("ORBIT_OLLAMA_PORTS", "11434").split(",") if port.strip()))
         if not all(1 <= port <= 65535 for port in ports):
             raise RuntimeError("ORBIT_OLLAMA_PORTS requires a comma-separated list of valid ports.")
+        local_urls = tuple(f"http://127.0.0.1:{port}" for port in ports)
+        data_dir = Path(env["ORBIT_DATA_DIR"]) if env.get("ORBIT_DATA_DIR") else ROOT / "data" / "organizations"
         return cls(env.get("DATABASE_URL", ""), env.get("ORBIT_TOKEN_KEY", ""), client_id, secret, origin,
-                   ollama_endpoints=tuple(f"http://127.0.0.1:{port}" for port in ports),
+                   data=data_dir,
+                   ollama_endpoints=tuple(dict.fromkeys((*remote_urls, *local_urls))),
                    notifications=NotificationConfig.load(env, origin, ROOT / ".local"))
 
 

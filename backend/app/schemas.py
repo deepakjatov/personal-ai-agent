@@ -1,3 +1,4 @@
+import os
 import re
 from typing import Literal, Self
 
@@ -10,11 +11,19 @@ class Connection(BaseModel):
 
     @field_validator("endpoint")
     @classmethod
-    def local_only(cls, value: str) -> str:
-        match = re.fullmatch(r"http://(?:127\.0\.0\.1|localhost)(?::([0-9]{1,5}))?/?", value.strip())
-        if not match or not 1 <= int(match[1] or 80) <= 65535:
-            raise ValueError("Use http://localhost or http://127.0.0.1 with a valid port.")
-        return f"http://127.0.0.1:{match[1] or 80}"
+    def allowed_endpoint(cls, value: str) -> str:
+        raw = value.strip().rstrip("/")
+        match = re.fullmatch(r"http://(?:127\.0\.0\.1|localhost)(?::([0-9]{1,5}))?", raw)
+        if match and 1 <= int(match[1] or 80) <= 65535:
+            return f"http://127.0.0.1:{match[1] or 80}"
+        configured = {
+            item.strip().rstrip("/")
+            for item in os.getenv("ORBIT_OLLAMA_URLS", "").split(",")
+            if item.strip().startswith("https://")
+        }
+        if raw in configured:
+            return raw
+        raise ValueError("Use http://localhost, http://127.0.0.1, or an administrator-enabled HTTPS Ollama URL.")
 
 
 class ModelInfo(BaseModel):

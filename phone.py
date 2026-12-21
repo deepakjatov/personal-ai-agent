@@ -2,6 +2,7 @@
 
 Usage:
     python phone.py              # Start tunnel to http://127.0.0.1:5173
+    python phone.py --ollama     # Expose local Ollama (11434) over HTTPS for cloud Orbit
     python phone.py --set-env    # Also update ORBIT_ORIGIN in backend/.env
 """
 
@@ -86,11 +87,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Expose Orbit over HTTPS using cloudflared.")
     parser.add_argument("--port", type=int, default=5173, help="Local port to tunnel (default: 5173).")
     parser.add_argument(
+        "--ollama",
+        action="store_true",
+        help="Tunnel local Ollama (port 11434) so cloud Orbit can reach your laptop models.",
+    )
+    parser.add_argument(
         "--set-env",
         action="store_true",
         help="Write ORBIT_ORIGIN=<tunnel-url> into backend/.env automatically.",
     )
     args = parser.parse_args()
+    if args.ollama and args.port == 5173:
+        args.port = 11434
 
     if not 1 <= args.port <= 65535:
         sys.exit("Invalid port. Choose a port between 1 and 65535.")
@@ -126,9 +134,17 @@ def main() -> None:
             if not shown_url and (match := TUNNEL_URL_RE.search(line)):
                 origin = match.group(0)
                 shown_url = True
-                if args.set_env:
-                    update_orbit_origin(origin)
-                print_setup(origin, updated_env=args.set_env)
+                if args.ollama:
+                    print("\n" + "=" * 68)
+                    print(f"Laptop Ollama HTTPS URL : {origin}")
+                    print("=" * 68)
+                    print("\nSet this variable on Railway (orbit-web service):")
+                    print(f"   ORBIT_OLLAMA_URLS={origin}")
+                    print("\nPress Ctrl+C here to stop the Ollama tunnel.\n", flush=True)
+                else:
+                    if args.set_env:
+                        update_orbit_origin(origin)
+                    print_setup(origin, updated_env=args.set_env)
         process.wait()
     except KeyboardInterrupt:
         print("\nStopping Cloudflare Tunnel...", flush=True)
