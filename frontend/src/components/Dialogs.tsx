@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { ArrowUpRight, Check, LoaderCircle, Plug, Search, MessageSquare, Activity } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, Check, KeyRound, LoaderCircle, Plug, Search, MessageSquare, Activity, Trash2 } from 'lucide-react'
 import type { Workspace } from '../hooks/useWorkspace'
-import { defaults, type Dialog, type Settings } from '../lib/types'
+import { defaults, PROVIDER_LABELS, PROVIDERS, type CloudProviderId, type Dialog, type ProviderId, type ProviderKeyStatus, type Settings } from '../lib/types'
 import { duration } from '../lib/chat'
 import { Integrations } from './Integrations'
-import { listModels } from '../lib/api'
+import { deleteProviderKey, getProviderKeys, listModels, saveProviderKey } from '../lib/api'
 import { prompts } from '../lib/prompts'
 import { Modal, Toggle } from './Ui'
 
@@ -67,26 +67,93 @@ export function Dialogs({ws, dialog, close, navigate, suggest, refresh}: Props) 
   return null
 }
 
+const KEY_PLACEHOLDERS: Record<CloudProviderId, string> = {
+  openai: 'sk-...',
+  gemini: 'AIza...',
+  mistral: 'Mistral API key',
+}
+
 function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh'>) {
   const [draft, setDraft] = useState(ws.settings)
   const [checking, setChecking] = useState(false)
+  const [savingKey, setSavingKey] = useState(false)
+  const [keyInput, setKeyInput] = useState('')
+  const [keyStates, setKeyStates] = useState<Partial<Record<CloudProviderId, ProviderKeyStatus>>>({})
   const [message, setMessage] = useState('')
   const [success, setSuccess] = useState(false)
   const [integrations, showIntegrations] = useState(false)
   const patch = (values: Partial<Settings>) => setDraft(prev => ({...prev, ...values}))
+
+  useEffect(() => {
+    let active = true
+    getProviderKeys().then(res => {
+      if (!active) return
+      const map: Partial<Record<CloudProviderId, ProviderKeyStatus>> = {}
+      for (const item of res.providers) map[item.provider] = item
+      setKeyStates(map)
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [])
+
   if (integrations) return <Integrations ws={ws} close={() => showIntegrations(false)} />
+
+  const activeProvider: ProviderId = draft.provider
+  const cloudProvider = activeProvider === 'ollama' ? null : activeProvider
+  const activeKeyState = cloudProvider ? keyStates[cloudProvider] : undefined
+
+  async function saveKey() {
+    if (!cloudProvider || !keyInput.trim()) return
+    setSavingKey(true)
+    setMessage('')
+    try {
+      const saved = await saveProviderKey(cloudProvider, keyInput.trim())
+      setKeyStates(prev => ({ ...prev, [cloudProvider]: saved }))
+      setKeyInput('')
+      setSuccess(true)
+      setMessage(`${PROVIDER_LABELS[cloudProvider]} API key saved securely to your workspace.`)
+      refresh()
+    } catch (e) {
+      setSuccess(false)
+      setMessage((e as Error).message)
+    } finally {
+      setSavingKey(false)
+    }
+  }
+
+  async function removeKey() {
+    if (!cloudProvider) return
+    setSavingKey(true)
+    setMessage('')
+    try {
+      const removed = await deleteProviderKey(cloudProvider)
+      setKeyStates(prev => ({ ...prev, [cloudProvider]: removed }))
+      setSuccess(true)
+      setMessage(removed.configured
+        ? `Removed workspace key. Using server default for ${PROVIDER_LABELS[cloudProvider]}.`
+        : `${PROVIDER_LABELS[cloudProvider]} API key removed.`)
+      refresh()
+    } catch (e) {
+      setSuccess(false)
+      setMessage((e as Error).message)
+    } finally {
+      setSavingKey(false)
+    }
+  }
+
   async function test() {
     setChecking(true)
     setMessage('')
     try {
-      const models = await listModels(draft.endpoint.trim().replace(/\/+$/, ''))
-      setMessage('Connected · ' + models.length + ' chat models available')
+      const endpoint = draft.endpoint.trim().replace(/\/+$/, '')
+      const models = await listModels(endpoint, undefined, activeProvider)
+      setMessage(`Connected to ${PROVIDER_LABELS[activeProvider]} · ${models.length} chat models available`)
       setSuccess(true)
     } catch (e) {
       setSuccess(false)
       setMessage((e as Error).message)
     } finally { setChecking(false) }
   }
+
   return <Modal title="Settings" close={close}>
     <form onSubmit={e => {
       e.preventDefault()
@@ -94,24 +161,72 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       refresh()
       close()
     }}>
-      <label>Ollama address
-        {ws.account.custom_ollama ? <>
-          <input type="url" list="ollama-endpoints" disabled={checking} value={draft.endpoint}
-            placeholder="https://your-ollama-tunnel.trycloudflare.com"
-            onChange={e => {patch({endpoint:e.target.value}); setMessage('')}} required />
-          <datalist id="ollama-endpoints">
-            {ws.account.endpoints.map(endpoint => <option key={endpoint} value={endpoint} />)}
-          </datalist>
-        </> : <select disabled={checking} value={draft.endpoint} onChange={e => {patch({endpoint:e.target.value}); setMessage('')}}>
-          {ws.account.endpoints.map(endpoint => <option key={endpoint}>{endpoint}</option>)}
-        </select>}
+      <label>Model provider
+        <select disabled={checking || savingKey} value={activeProvider}
+          onChange={e => {
+            patch({ provider: e.target.value as ProviderId })
+            setKeyInput('')
+            setMessage('')
+          }}>
+          {PROVIDERS.map(id => <option key={id} value={id}>
+            {PROVIDER_LABELS[id]}{id === 'ollama' ? ' (Local / Tunnel)' : keyStates[id]?.configured ? ' · Key saved' : ''}
+          </option>)}
+        </select>
       </label>
-      <div className="row">
-        <span className="hint">{ws.account.custom_ollama ? 'Paste your HTTPS Ollama URL from start_ollama.py' : 'Runs on the Orbit server'}</span>
-        <button type="button" className="outlined compact" disabled={checking} onClick={test}>
-          {checking && <LoaderCircle className="turning" />}Test connection
-        </button>
-      </div>
+
+      {activeProvider === 'ollama' ? <>
+        <label>Ollama address
+          {ws.account.custom_ollama ? <>
+            <input type="url" list="ollama-endpoints" disabled={checking} value={draft.endpoint}
+              placeholder="https://ollama.deepakjatov.space"
+              onChange={e => {patch({endpoint:e.target.value}); setMessage('')}} required />
+            <datalist id="ollama-endpoints">
+              {ws.account.endpoints.map(endpoint => <option key={endpoint} value={endpoint} />)}
+            </datalist>
+          </> : <select disabled={checking} value={draft.endpoint} onChange={e => {patch({endpoint:e.target.value}); setMessage('')}}>
+            {ws.account.endpoints.map(endpoint => <option key={endpoint}>{endpoint}</option>)}
+          </select>}
+        </label>
+        <div className="row">
+          <span className="hint">{ws.account.custom_ollama ? 'Paste your HTTPS Ollama URL from start_ollama.py' : 'Runs on the Orbit server'}</span>
+          <button type="button" className="outlined compact" disabled={checking} onClick={test}>
+            {checking && <LoaderCircle className="turning" />}Test connection
+          </button>
+        </div>
+      </> : cloudProvider && <div className="provider-key-box">
+        <div className="row">
+          <span className="hint">
+            <KeyRound size={13} />{' '}
+            {activeKeyState?.configured
+              ? `${activeKeyState.source === 'server' ? 'Server key' : 'Workspace key'} active (${activeKeyState.hint})`
+              : `No ${PROVIDER_LABELS[cloudProvider]} API key saved yet`}
+          </span>
+          {activeKeyState?.source === 'workspace' && <button type="button" className="danger compact"
+            disabled={savingKey || checking} onClick={() => void removeKey()}>
+            <Trash2 size={13} />Remove
+          </button>}
+        </div>
+        <label>{activeKeyState?.source === 'workspace' ? `Replace ${PROVIDER_LABELS[cloudProvider]} API key` : `${PROVIDER_LABELS[cloudProvider]} API key`}
+          <div className="provider-key-input">
+            <input type="password" autoComplete="off" spellCheck={false}
+              disabled={savingKey || checking}
+              value={keyInput}
+              placeholder={KEY_PLACEHOLDERS[cloudProvider]}
+              onChange={e => { setKeyInput(e.target.value); setMessage('') }} />
+            <button type="button" className="outlined compact"
+              disabled={savingKey || checking || !keyInput.trim()}
+              onClick={() => void saveKey()}>
+              {savingKey ? <LoaderCircle className="turning" size={14} /> : 'Save key'}
+            </button>
+          </div>
+        </label>
+        <div className="row">
+          <small>Encrypted per workspace. Never sent to your browser after saving.</small>
+          <button type="button" className="outlined compact" disabled={checking || savingKey} onClick={test}>
+            {checking && <LoaderCircle className="turning" />}Test connection
+          </button>
+        </div>
+      </div>}
       {message && <p role="status" className={success ? 'mint' : 'danger'}>{message}</p>}
       <hr />
       <Toggle label="Dark mode" value={draft.theme === 'dark'} change={v => patch({theme:v ? 'dark' : 'light'})} />

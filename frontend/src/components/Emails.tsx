@@ -12,7 +12,7 @@ function shortDate(value: string) {
   return new Date(parsed).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-export function EmailCard({ email, settings }: { email: EmailSummary; settings: Pick<Settings, 'endpoint' | 'model' | 'options'> }) {
+export function EmailCard({ email, settings }: { email: EmailSummary; settings: Pick<Settings, 'provider' | 'endpoint' | 'model' | 'options'> }) {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState<EmailDetail | null>(null)
   const [loading, setLoading] = useState(false)

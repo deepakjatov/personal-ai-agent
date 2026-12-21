@@ -1,13 +1,15 @@
-import { Bell, Check, ChevronDown, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
+import { Bell, Check, ChevronDown, Cloud, PanelLeft, RefreshCw, SlidersHorizontal, Activity, Box, Menu } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Connection } from '../hooks/useModels'
-import type { Panel } from '../lib/types'
+import { PROVIDER_LABELS, PROVIDERS, type Panel, type ProviderId } from '../lib/types'
 import { IconButton, Llama } from './Ui'
 
 interface Props {
+  provider: ProviderId
   model: string
   connection: Connection
   choose: (model: string) => void
+  chooseProvider: (provider: ProviderId) => void
   panel: Panel
   toggle: (panel: Panel) => void
   openSidebar: () => void
@@ -17,10 +19,11 @@ interface Props {
   unread: number
 }
 
-export function Header({model, connection, choose, panel, toggle, openSidebar, collapsed, settings, openAlerts, unread}: Props) {
+export function Header({provider, model, connection, choose, chooseProvider, panel, toggle, openSidebar, collapsed, settings, openAlerts, unread}: Props) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const {models, error, loading, refresh} = connection
+  const label = PROVIDER_LABELS[provider]
   useEffect(() => {
     const hide = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false)
@@ -38,21 +41,32 @@ export function Header({model, connection, choose, panel, toggle, openSidebar, c
     {collapsed && <IconButton icon={PanelLeft} className="desktop-only" label="Show sidebar" onClick={openSidebar} />}
     <div ref={root} className="model-wrap">
       <button className="model-btn" aria-label="Select model" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Llama />
+        {provider === 'ollama' ? <Llama /> : <Cloud size={16} />}
         <span>{model || (loading ? 'Connecting…' : 'Select model')}</span>
         <ChevronDown size={15} />
       </button>
       {open && <div className="model-menu popup">
-        <div className="row"><b>Ollama models</b><IconButton className={loading ? 'spin' : ''} icon={RefreshCw} label="Refresh models" onClick={refresh} /></div>
+        <div className="provider-tabs" role="tablist" aria-label="Model provider">
+          {PROVIDERS.map(id => <button key={id} type="button" role="tab" aria-selected={id === provider}
+            className={'provider-tab' + (id === provider ? ' active' : '')}
+            onClick={() => chooseProvider(id)}>
+            {PROVIDER_LABELS[id]}
+          </button>)}
+        </div>
+        <div className="row"><b>{label} models</b><IconButton className={loading ? 'spin' : ''} icon={RefreshCw} label="Refresh models" onClick={refresh} /></div>
         {models.map(m => <button key={m.name} onClick={() => {choose(m.name); setOpen(false)}}>
-          <Box /><span>{m.name}<small>{m.parameters} · {(m.size / 1e9).toFixed(1)} GB</small></span>
+          <Box /><span>{m.name}<small>{m.size > 0 ? `${m.parameters} · ${(m.size / 1e9).toFixed(1)} GB` : (m.label || m.family || 'Cloud')}</small></span>
           {m.name === model && <Check className="accent" />}
         </button>)}
-        {!models.length && <p>{loading ? 'Checking Ollama…' : error || 'No chat models found. Run ollama pull gpt-oss:20b to install one.'}</p>}
-        <button className="menu-footer" onClick={() => {setOpen(false); settings()}}>Connection settings</button>
+        {!models.length && <p>{loading ? `Checking ${label}…` : error || (provider === 'ollama'
+          ? 'No chat models found. Run ollama pull gpt-oss:20b to install one.'
+          : `No ${label} chat models available.`)}</p>}
+        <button className="menu-footer" onClick={() => {setOpen(false); settings()}}>
+          {provider === 'ollama' ? 'Connection settings' : `${label} API key settings`}
+        </button>
       </div>}
     </div>
-    {!error && model && <span className="local-badge">Local</span>}
+    {!error && model && <span className="local-badge">{provider === 'ollama' ? 'Local' : label}</span>}
     <div className="toolbar">
       <button className="alert-bell" title="Alerts" aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'} onClick={openAlerts}>
         <Bell />{unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}

@@ -29,26 +29,35 @@ def _is_public_https_origin(raw: str) -> bool:
     return not (addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_multicast)
 
 
+ProviderId = Literal["ollama", "openai", "gemini", "mistral"]
+
+
 class Connection(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    provider: ProviderId = "ollama"
     endpoint: str = "http://127.0.0.1:11434"
 
-    @field_validator("endpoint")
-    @classmethod
-    def allowed_endpoint(cls, value: str) -> str:
-        raw = value.strip().rstrip("/")
+    @model_validator(mode="after")
+    def allowed_endpoint(self) -> Self:
+        if self.provider != "ollama":
+            self.endpoint = self.endpoint.strip().rstrip("/") or "http://127.0.0.1:11434"
+            return self
+        raw = self.endpoint.strip().rstrip("/")
         match = re.fullmatch(r"http://(?:127\.0\.0\.1|localhost)(?::([0-9]{1,5}))?", raw)
         if match and 1 <= int(match[1] or 80) <= 65535:
-            return f"http://127.0.0.1:{match[1] or 80}"
+            self.endpoint = f"http://127.0.0.1:{match[1] or 80}"
+            return self
         configured = {
             item.strip().rstrip("/")
             for item in os.getenv("ORBIT_OLLAMA_URLS", "").split(",")
             if item.strip().startswith("https://")
         }
         if raw in configured:
-            return raw
+            self.endpoint = raw
+            return self
         if os.getenv("ORBIT_ALLOW_CUSTOM_OLLAMA", "0") == "1" and _is_public_https_origin(raw):
-            return raw
+            self.endpoint = raw
+            return self
         raise ValueError("Use http://localhost, http://127.0.0.1, or an enabled HTTPS Ollama URL.")
 
 
@@ -57,6 +66,8 @@ class ModelInfo(BaseModel):
     size: int
     parameters: str
     family: str
+    provider: ProviderId = "ollama"
+    label: str = ""
 
 
 class Message(BaseModel):

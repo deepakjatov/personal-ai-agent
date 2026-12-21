@@ -93,6 +93,7 @@ async def run_chat(
             if synth_prompt:
                 yield {"type": "generating", "elapsed_ms": elapsed()}
                 synthesis_request = ChatRequest(
+                    provider=request.provider,
                     endpoint=request.endpoint,
                     model=request.model,
                     system=synth_system or request.system,

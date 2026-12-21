@@ -9,7 +9,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.api import router
 from app.database import Config, database, migrate
 from app.notifications.worker import workers
-from app.providers.ollama import OllamaProvider
+from app.providers.router import MultiProvider
 
 
 @asynccontextmanager
@@ -19,10 +19,10 @@ async def lifespan(app: FastAPI):
     try:
         migrate(app.state.db)
         async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-            app.state.provider = OllamaProvider(
+            app.state.provider = MultiProvider(
                 client,
                 app.state.config.ollama_endpoints,
-                allow_custom=app.state.config.allow_custom_ollama,
+                allow_custom_ollama=app.state.config.allow_custom_ollama,
             )
             config = app.state.config
             async with workers(app.state.db, config) if config.notifications.worker else nullcontext():

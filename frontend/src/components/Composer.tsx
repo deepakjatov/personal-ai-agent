@@ -2,7 +2,7 @@ import { ArrowUp, FileText, FolderOpen, Paperclip, Square, X, ScrollText, Refres
 import { useRef, useState, useLayoutEffect, type RefObject } from 'react'
 import type { Workspace } from '../hooks/useWorkspace'
 import type { Connection } from '../hooks/useModels'
-import type { Attachment } from '../lib/types'
+import { PROVIDER_LABELS, type Attachment } from '../lib/types'
 import { textAttachment } from '../lib/files'
 import { IconButton } from './Ui'
 
@@ -62,7 +62,9 @@ export function Composer({ws, connection, model, system, draft, setDraft, input,
 
   return <>
     {!model && !connection.loading && <div className="notice" role="status">
-      {connection.error || 'No chat models found. Install one with ollama pull gpt-oss:20b.'}
+      {connection.error || (connection.provider === 'ollama'
+        ? 'No chat models found. Install one with ollama pull gpt-oss:20b.'
+        : `Add your ${PROVIDER_LABELS[connection.provider]} API key in Settings to start chatting.`)}
       <button onClick={connection.refresh}><RefreshCw />Retry</button>
     </div>}
     {error && <div role="alert" className="notice">{error}<IconButton icon={X} label="Dismiss" onClick={() => setError('')} /></div>}

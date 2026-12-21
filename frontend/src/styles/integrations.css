@@ -94,6 +94,49 @@ dialog.integrations { width: min(720px, 94vw); }
 .mcp-tool-item { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; cursor: pointer; }
 .mcp-tool-item input { margin-top: 3px; }
 .mcp-tool-item small { display: block; color: var(--sub); font-size: 12px; }
+.provider-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--rail);
+  border: 1px solid var(--line);
+}
+.model-menu .provider-tab {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sub);
+  background: transparent;
+  width: 100%;
+}
+.model-menu .provider-tab:hover { color: var(--fg); background: var(--hover); }
+.model-menu .provider-tab.active {
+  color: var(--fg);
+  background: var(--surface);
+  box-shadow: 0 1px 2px #00000018;
+  font-weight: 600;
+}
+.provider-key-box {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--rail);
+}
+.provider-key-box .hint { display: inline-flex; align-items: center; gap: 6px; }
+.provider-key-input { display: flex; gap: 8px; align-items: center; }
+.provider-key-input input { flex: 1; min-width: 0; }
+.provider-key-input button { flex: none; }
 @media (max-width: 550px) {
   .mcp-catalog { grid-template-columns: 1fr; }
   .integrations .dialog-inner { padding: 16px 18px 8px; }

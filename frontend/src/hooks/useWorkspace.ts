@@ -8,6 +8,7 @@ import { workspaceWriter, type Account, type Snapshot } from '../lib/session'
 export function useWorkspace(account: Account, initial: Snapshot) {
   const [settings, setSettings] = useState<Settings>(() => ({
     ...defaults, ...initial.settings, options: {...defaults.options, ...initial.settings.options},
+    provider: initial.settings.provider ?? defaults.provider,
     endpoint: (
       account.custom_ollama && initial.settings.endpoint?.startsWith('https://')
         ? initial.settings.endpoint

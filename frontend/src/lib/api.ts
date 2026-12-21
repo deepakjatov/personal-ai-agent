@@ -1,5 +1,5 @@
 import { apiFetch } from './session'
-import type { EmailActionResult, EmailDetail, Model, Settings, StreamEvent } from './types'
+import type { CloudProviderId, EmailActionResult, EmailDetail, Model, ProviderId, ProviderKeyStatus, Settings, StreamEvent } from './types'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
@@ -33,9 +33,21 @@ async function post(path: string, payload: unknown, signal?: AbortSignal) {
   return response
 }
 
-export async function listModels(endpoint: string, signal?: AbortSignal): Promise<Model[]> {
-  return (await post('models', { endpoint }, signal)).json()
+export async function listModels(endpoint: string, signal?: AbortSignal, provider: ProviderId = 'ollama'): Promise<Model[]> {
+  return (await post('models', { provider, endpoint }, signal)).json()
 }
+
+export const getProviderKeys = () => requestJson<{ providers: ProviderKeyStatus[] }>('providers')
+
+export const saveProviderKey = (provider: CloudProviderId, apiKey: string) =>
+  requestJson<ProviderKeyStatus>('providers/' + provider, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ api_key: apiKey }),
+  })
+
+export const deleteProviderKey = (provider: CloudProviderId) =>
+  requestJson<ProviderKeyStatus>('providers/' + provider, { method: 'DELETE' })
 
 export async function* decodeEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<StreamEvent> {
   const reader = body.getReader()
@@ -62,9 +74,9 @@ export async function chat(
   signal: AbortSignal,
   onEvent: (event: StreamEvent) => void,
 ) {
-  const { model, endpoint, options, system } = settings
+  const { model, provider, endpoint, options, system } = settings
   const response = await post('chat', {
-    model, endpoint, messages, options, system,
+    model, provider, endpoint, messages, options, system,
     file_tools: settings.fileTools,
     email_tools: settings.emailTools,
     drive_tools: settings.driveTools,
@@ -79,11 +91,11 @@ export async function chat(
 }
 
 export const readEmail = (id: string) => requestJson<EmailDetail>('email/messages/' + encodeURIComponent(id))
-export const summarizeEmail = (id: string, settings: Pick<Settings, 'endpoint' | 'model' | 'options'>) =>
+export const summarizeEmail = (id: string, settings: Pick<Settings, 'provider' | 'endpoint' | 'model' | 'options'>) =>
   requestJson<{ summary: string }>('email/messages/' + encodeURIComponent(id) + '/summarize', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ endpoint: settings.endpoint, model: settings.model, options: settings.options }),
+    body: JSON.stringify({ provider: settings.provider, endpoint: settings.endpoint, model: settings.model, options: settings.options }),
   })
 export const saveEmailDraft = (payload: { to: string; subject: string; body: string }) =>
   requestJson<EmailActionResult>('email/drafts', {

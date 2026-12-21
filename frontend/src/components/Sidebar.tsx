@@ -1,10 +1,10 @@
 import { PanelLeftClose, Plug, Search, SquarePen, MessageSquare, Ellipsis, BookOpen, History,
-  Pencil, Trash2, X, ChevronsUpDown, Settings, Folder } from 'lucide-react'
+  Pencil, Trash2, X, ChevronsUpDown, Settings, Folder, Cloud } from 'lucide-react'
 import { AccountMenu } from './AccountMenu'
 import { useState } from 'react'
 import type { Connection } from '../hooks/useModels'
 import type { Workspace } from '../hooks/useWorkspace'
-import type { Conversation, Dialog } from '../lib/types'
+import { PROVIDER_LABELS, type Conversation, type Dialog } from '../lib/types'
 import { IconButton, Llama, Modal } from './Ui'
 
 interface Props {
@@ -53,9 +53,9 @@ export function Sidebar({ws, connection, navigate, modal, hide, visible}: Props)
       </div>
       <button className="nav-btn" onClick={() => modal('integrations')}><Plug />Integrations</button>
       <button className="nav-btn" onClick={() => modal('settings')}><Settings />Settings</button>
-      <button className="server" onClick={() => modal('settings')} title="Ollama connection settings">
-        <span className="server-logo"><Llama /></span>
-        <span>Ollama<small><i className={'dot ' + status.toLowerCase()} />{status}</small></span>
+      <button className="server" onClick={() => modal('settings')} title="Model provider settings">
+        <span className="server-logo">{ws.settings.provider === 'ollama' ? <Llama /> : <Cloud size={18} />}</span>
+        <span>{PROVIDER_LABELS[ws.settings.provider]}<small><i className={'dot ' + status.toLowerCase()} />{status}</small></span>
         <ChevronsUpDown />
       </button>
       <AccountMenu ws={ws} />

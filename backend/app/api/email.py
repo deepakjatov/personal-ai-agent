@@ -8,7 +8,7 @@ from app.api.google import begin
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
 
-from app.api.chat import Provider
+from app.api.chat import Provider, bind_provider
 from app.gmail import (
     DraftPayload,
     EmailActionResult,
@@ -69,6 +69,7 @@ async def read_message(message_id: str, service: Gmail) -> EmailDetail:
 
 @router.post("/messages/{message_id}/summarize")
 async def summarize_message(
+    http_request: Request,
     message_id: str,
     payload: SummarizeRequest,
     service: Gmail,
@@ -86,6 +87,7 @@ async def summarize_message(
         f"<email_data>\nFrom: {detail.sender}\nSubject: {detail.subject}\nDate: {detail.date}\n\n{body}\n</email_data>"
     )
     request = ChatRequest(
+        provider=payload.provider,
         endpoint=payload.endpoint,
         model=payload.model,
         system="You summarize emails accurately and briefly.",
@@ -96,9 +98,10 @@ async def summarize_message(
         drive_tools=False,
         mcp_tools=False,
     )
+    bound = await bind_provider(http_request, provider, payload.provider)
     chunks: list[str] = []
     try:
-        async for output in provider.generate(request, []):
+        async for output in bound.generate(request, []):
             if isinstance(output, str):
                 chunks.append(output)
     except ProviderError as exc:

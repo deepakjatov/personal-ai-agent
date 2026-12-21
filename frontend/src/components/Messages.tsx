@@ -12,7 +12,7 @@ import { EmailDraftCard } from './EmailDraftCard'
 
 interface Props {
   turns: Turn[]
-  settings: Pick<Settings, 'endpoint' | 'model' | 'options'>
+  settings: Pick<Settings, 'provider' | 'endpoint' | 'model' | 'options'>
   updateDraft: (turnId: string, draft: EmailDraft) => void
   retry: (turn: Turn) => void
   canRetry: boolean

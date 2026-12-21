@@ -1,8 +1,31 @@
+export type ProviderId = 'ollama' | 'openai' | 'gemini' | 'mistral'
+export type CloudProviderId = Exclude<ProviderId, 'ollama'>
+
+export const PROVIDER_LABELS: Record<ProviderId, string> = {
+  ollama: 'Ollama',
+  openai: 'OpenAI',
+  gemini: 'Gemini',
+  mistral: 'Mistral',
+}
+
+export const PROVIDERS: ProviderId[] = ['ollama', 'openai', 'gemini', 'mistral']
+
+export interface ProviderKeyStatus {
+  provider: CloudProviderId
+  label: string
+  configured: boolean
+  source: 'workspace' | 'server' | null
+  hint: string | null
+  updated_at: string | null
+}
+
 export interface Model {
   name: string
   size: number
   family: string
   parameters: string
+  provider?: ProviderId
+  label?: string
 }
 
 export interface Options {
@@ -19,6 +42,7 @@ export interface Settings {
   emailTools: boolean
   driveTools: boolean
   mcpTools: boolean
+  provider: ProviderId
   endpoint: string
   model: string
   system: string
@@ -127,6 +151,7 @@ export const defaults: Settings = {
   emailTools: true,
   driveTools: true,
   mcpTools: true,
+  provider: 'ollama',
   endpoint: 'http://127.0.0.1:11434',
   model: 'gpt-oss:20b',
   system: DEFAULT_SYSTEM_PROMPT,

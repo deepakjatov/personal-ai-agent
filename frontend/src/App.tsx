@@ -23,7 +23,7 @@ import type { Account, Snapshot } from './lib/session'
 export default function App({account, initial, integrationNotice}: {account: Account; initial: Snapshot; integrationNotice?: string}) {
   const ws = useWorkspace(account, initial)
   const {settings, current, select} = ws
-  const connection = useModels(settings.endpoint)
+  const connection = useModels(settings.provider, settings.endpoint)
   const model = chooseModel(connection.models, settings.model)
   const [dialog, setDialog] = useState<Dialog>(integrationNotice !== undefined ? 'integrations' : null)
   const alerts = useAlerts(setDialog)
@@ -88,14 +88,16 @@ export default function App({account, initial, integrationNotice}: {account: Acc
       modal={name => {setDialog(name); showMenu(false)}}
       hide={() => {if (matchMedia('(max-width: 800px)').matches) showMenu(false); else collapse(true)}} />
     <main>
-      <Header model={model} connection={connection} choose={model => ws.patch({model})}
+      <Header provider={settings.provider} model={model} connection={connection}
+        choose={model => ws.patch({model})}
+        chooseProvider={provider => ws.patch({provider})}
         openAlerts={alerts.open} unread={alerts.count}
         panel={panel} toggle={next => setPanel(panel === next ? null : next)} settings={() => setDialog('settings')}
         collapsed={collapsed} openSidebar={() => {collapse(false); showMenu(matchMedia('(max-width: 800px)').matches)}} />
       {ws.saveError && <div role="alert" className="notice">{ws.saveError}<button onClick={() => void ws.flush()}>Retry</button></div>}
       {current ? <>
         <Messages key={current.id} turns={current.turns} canRetry={!ws.busyId && !!model}
-          settings={{ endpoint: settings.endpoint, model, options: settings.options }}
+          settings={{ provider: settings.provider, endpoint: settings.endpoint, model, options: settings.options }}
           updateDraft={ws.updateDraft}
           retry={t => send(t.question, t.file, true)} trace={id => {setTraceId(id); setPanel('trace')}} />
         <div className="measure chat-bottom">{composer}</div>
