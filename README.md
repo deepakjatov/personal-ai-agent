@@ -1,6 +1,6 @@
-# Orbit
+# Orbit - Personal AI
 
-Orbit is a multi-user chat app built with the Next.js App Router, FastAPI, PostgreSQL and local Ollama models. Sign in with Google to create a private workspace. Each account starts on the free plan. There is no billing integration.
+Orbit - Personal AI is a multi-user chat app built with the Next.js App Router, FastAPI, PostgreSQL and support for Ollama, OpenAI, Gemini, Mistral and Groq models. Sign in with Google to create a private workspace. Each account starts on the free plan. There is no billing integration.
 
 ## Configure Google sign-in
 

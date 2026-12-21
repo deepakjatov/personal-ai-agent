@@ -11,7 +11,7 @@ import '../styles/integrations.css'
 import '../styles/notifications.css'
 
 export const metadata: Metadata = {
-  title: 'Orbit · Local AI',
+  title: 'Orbit - Personal AI',
   manifest: '/manifest.webmanifest',
   icons: { icon: '/orbit.svg', apple: '/icons/icon-180.png' },
   appleWebApp: { capable: true, title: 'Orbit', statusBarStyle: 'default' },
