@@ -17,13 +17,27 @@ export function CopyButton({text}: {text: string}) {
     }} />
 }
 
-export function Modal({ title, close, children, className }: { title: string; close: () => void; children: ReactNode; className?: string }) {
+export function Modal({ title, close, children, className, asPage }: {
+  title: string
+  close: () => void
+  children: ReactNode
+  className?: string
+  asPage?: boolean
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
+    if (asPage) return
     const node = ref.current!
     node.showModal()
     return () => node.close()
-  }, [])
+  }, [asPage])
+  if (asPage) {
+    return <section className={'module-page ' + (className ?? '')} aria-label={title}>
+      <div className="module-page-inner">
+        {children}
+      </div>
+    </section>
+  }
   return <dialog ref={ref} className={className} aria-label={title} onCancel={close}
     onClick={e => { if (e.target === ref.current) close() }}>
     <div className="dialog-inner">

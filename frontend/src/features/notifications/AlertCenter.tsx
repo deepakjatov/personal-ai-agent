@@ -14,9 +14,10 @@ interface Props {
   connect: () => void
   onCount: (count: number) => void
   revision: number
+  asPage?: boolean
 }
 
-export function AlertCenter({close, connect, onCount, revision}: Props) {
+export function AlertCenter({close, connect, onCount, revision, asPage}: Props) {
   const [view, select] = useState<typeof views[number][0]>('Inbox')
   const [prefs, update] = useState<Preferences>()
   const [error, setError] = useState('')
@@ -30,7 +31,7 @@ export function AlertCenter({close, connect, onCount, revision}: Props) {
     return () => { active = false }
   }, [version])
 
-  return <Modal title="Alerts" close={close} className="alert-center">
+  return <Modal title="Alerts" close={close} className="alert-center" asPage={asPage}>
     <div className="alert-tabs">
       {views.map(([name, Icon]) => <button key={name} aria-pressed={view === name} onClick={() => select(name)}>
         <Icon />{name}

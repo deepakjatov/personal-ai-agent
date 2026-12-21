@@ -27,9 +27,10 @@ interface Props {
   ws: Workspace
   close: () => void
   refresh: () => void
+  asPage?: boolean
 }
 
-export function ModelProviders({ ws, close, refresh }: Props) {
+export function ModelProviders({ ws, close, refresh, asPage }: Props) {
   const [keyStates, setKeyStates] = useState<Partial<Record<CloudProviderId, ProviderKeyStatus>>>({})
   const [detail, setDetail] = useState<ProviderId>()
   const [endpointDraft, setEndpointDraft] = useState(ws.settings.endpoint)
@@ -132,7 +133,7 @@ export function ModelProviders({ ws, close, refresh }: Props) {
   const activeCloud = detail && detail !== 'ollama' ? detail : null
   const activeKeyState = activeCloud ? keyStates[activeCloud] : undefined
 
-  return <Modal title="Model providers" className="integrations" close={close}>
+  return <Modal title="Model providers" className="integrations" close={close} asPage={asPage}>
     {!detail ? <>
       <p>Choose which AI provider Orbit uses and manage your encrypted workspace API keys.</p>
       {PROVIDERS.map(id => {

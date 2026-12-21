@@ -29,8 +29,8 @@ export function FileCard({file, attach}: {file: StoredFile; attach?: (file: Stor
   </div>
 }
 
-export function Files({close, attach, enabled}: {
-  close: () => void; attach: (file: Attachment) => void; enabled: boolean
+export function Files({close, attach, enabled, asPage}: {
+  close: () => void; attach: (file: Attachment) => void; enabled: boolean; asPage?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [library, setLibrary] = useState<Library>()
@@ -84,7 +84,7 @@ export function Files({close, attach, enabled}: {
 
   const all = library?.files ?? []
   const shown = all.filter(f => f.name.toLowerCase().includes(filter.toLowerCase().trim()))
-  return <Modal className="files-modal" title="Orbit Storage" close={close}>
+  return <Modal className="files-modal" title="Orbit Storage" close={close} asPage={asPage}>
     <input hidden type="file" multiple ref={input} onChange={e => {void upload(e.currentTarget.files); e.currentTarget.value = ''}} />
     <button className={'drop-area' + (over ? ' over' : '')} disabled={!library || !!busy}
       onClick={() => input.current?.click()}

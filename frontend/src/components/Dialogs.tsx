@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, Cpu, KeyRound, LoaderCircle, Plug, Search, MessageSquare, Activity, Trash2 } from 'lucide-react'
 import type { Workspace } from '../hooks/useWorkspace'
-import { defaults, PROVIDER_LABELS, PROVIDERS, type CloudProviderId, type Dialog, type ProviderId, type ProviderKeyStatus, type Settings } from '../lib/types'
+import { defaults, PROVIDER_LABELS, PROVIDERS, type CloudProviderId, type Dialog, type Page, type ProviderId, type ProviderKeyStatus, type Settings } from '../lib/types'
 import { duration } from '../lib/chat'
 import { Integrations } from './Integrations'
 import { ModelProviders } from './ModelProviders'
@@ -75,7 +75,7 @@ const KEY_PLACEHOLDERS: Record<CloudProviderId, string> = {
   groq: 'gsk_...',
 }
 
-function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh'>) {
+export function Preferences({ws, close, refresh, asPage, openPage}: Pick<Props, 'ws' | 'close' | 'refresh'> & { asPage?: boolean; openPage?: (page: Page) => void }) {
   const [draft, setDraft] = useState(ws.settings)
   const [checking, setChecking] = useState(false)
   const [savingKey, setSavingKey] = useState(false)
@@ -158,7 +158,7 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
     } finally { setChecking(false) }
   }
 
-  return <Modal title="Settings" close={close}>
+  return <Modal title="Settings" close={close} asPage={asPage}>
     <form onSubmit={e => {
       e.preventDefault()
       ws.patch({ ...draft, endpoint: draft.endpoint.trim().replace(/\/+$/, '') })
@@ -245,15 +245,15 @@ function Preferences({ws, close, refresh}: Pick<Props, 'ws' | 'close' | 'refresh
       <small>Search and read text files uploaded through Orbit (read-only).</small>
       <Toggle label="Let the agent use MCP tools" value={draft.mcpTools} change={v => patch({mcpTools:v})} />
       <small>Call tools you explicitly enable on connected MCP servers in Integrations.</small>
-      <button type="button" className="outlined manage-integrations" onClick={() => showProviders(true)}>
+      <button type="button" className="outlined manage-integrations" onClick={() => openPage ? openPage('providers') : showProviders(true)}>
         <Cpu />Manage model providers
       </button>
-      <button type="button" className="outlined manage-integrations" onClick={() => showIntegrations(true)}>
+      <button type="button" className="outlined manage-integrations" onClick={() => openPage ? openPage('integrations') : showIntegrations(true)}>
         <Plug />Manage integrations
       </button>
       <p>Chats and settings are saved to your account. Use Ctrl + Enter to send when Enter is off.</p>
       <div className="form-actions">
-        <button type="button" className="quiet" onClick={close}>Cancel</button>
+        {!asPage && <button type="button" className="quiet" onClick={close}>Cancel</button>}
         <button type="submit" className="primary" disabled={checking}><Check />Save settings</button>
       </div>
     </form>

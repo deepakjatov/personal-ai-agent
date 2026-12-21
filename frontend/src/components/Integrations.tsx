@@ -20,9 +20,10 @@ interface Props {
   ws: Workspace
   close: () => void
   notice?: string
+  asPage?: boolean
 }
 
-export function Integrations({ws, close, notice}: Props) {
+export function Integrations({ws, close, notice, asPage}: Props) {
   const [states, setStates] = useState<Partial<Record<Service, IntegrationStatus | null>>>({})
   const [mcpCount, setMcpCount] = useState<number>()
   const [busy, setBusy] = useState<Service>()
@@ -85,7 +86,7 @@ export function Integrations({ws, close, notice}: Props) {
     </div>
   }
 
-  return <Modal title="Integrations" className="integrations" close={close}>
+  return <Modal title="Integrations" className="integrations" close={close} asPage={asPage}>
     {!detail ? <>
       <p>Choose which services Orbit can access in this workspace.</p>
       <div className="integration-row">

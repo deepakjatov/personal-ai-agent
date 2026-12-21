@@ -89,6 +89,75 @@ details + details { border-top: none; margin-top: 0; }
 @media (max-width: 1100px) {
   .inspector { position: fixed; inset: 0 0 0 auto; width: min(88vw, 345px); }
 }
+
+.module-topbar {
+  border-bottom: 1px solid var(--line);
+  padding: 0 28px;
+  gap: 12px;
+}
+.module-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.module-topbar-title h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.module-topbar-title small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.module-notice { margin: 14px 28px 0; }
+.module-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 28px 48px;
+}
+.module-page {
+  width: min(920px, 100%);
+  margin-inline: auto;
+}
+.module-page-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.module-page-inner > p,
+.module-page form > p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sub);
+  margin: 0 0 14px;
+}
+.module-page-inner p.danger { color: var(--red); }
+.module-page-inner p.mint { color: var(--mint); }
+.module-page .file-list,
+.module-page .drive-list,
+.module-page .mcp-list,
+.module-page .mcp-catalog,
+.module-page .choice-list {
+  max-height: none;
+}
+.module-page .manage-integrations {
+  align-self: flex-start;
+  margin-right: 10px;
+}
+.module-page form .row { margin-bottom: 6px; }
+@media (max-width: 640px) {
+  .module-topbar { padding-inline: 16px; }
+  .module-scroll { padding: 18px 16px 36px; }
+  .module-notice { margin-inline: 16px; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
